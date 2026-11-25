@@ -31,9 +31,13 @@ const bank = JSON.parse(readFileSync(resolve(bankPath), 'utf8'));
 // Build match set: all classification tags + "general" (always included)
 const tags = new Set([...(classification.classifications ?? []), 'general']);
 
-function filterAchievements(achievements = []) {
-  return achievements
-    .filter(a => Array.isArray(a.surface_in) && a.surface_in.some(t => tags.has(t)))
+// always_include_from: from that date the block is on every CV, so an unexplained gap never shows.
+const today = process.env.PROFILE_TODAY ?? new Date().toLocaleDateString('sv-SE');
+const forced = exp => typeof exp.always_include_from === 'string' && today >= exp.always_include_from;
+
+function filterAchievements(achievements = [], keepAll = false) {
+  const kept = achievements.filter(a => Array.isArray(a.surface_in) && a.surface_in.some(t => tags.has(t)));
+  return (kept.length || !keepAll ? kept : achievements)
     .map(({ surface_in: _s, keywords: _k, ...rest }) => rest);
 }
 
@@ -42,7 +46,7 @@ function filterAchievements(achievements = []) {
 // conditional_flags (keyed by experience id or company) override the tag test when
 // present, so a classification that forgets the flag still resolves correctly.
 function conditionalEligible(exp) {
-  if (!Array.isArray(exp.include_only_if)) return true;
+  if (!Array.isArray(exp.include_only_if) || forced(exp)) return true;
   const flags = classification.conditional_flags ?? {};
   return flags[exp.id] ?? flags[exp.company] ?? exp.include_only_if.some(t => tags.has(t));
 }
@@ -50,7 +54,7 @@ function conditionalEligible(exp) {
 const experiences = (bank.experiences ?? bank.experience ?? []).map(exp => {
   const filtered = {
     ...exp,
-    achievements: filterAchievements(exp.achievements),
+    achievements: filterAchievements(exp.achievements, forced(exp)),
   };
   // Signal ineligibility so the writer can skip without re-running logic
   if (!conditionalEligible(exp)) {

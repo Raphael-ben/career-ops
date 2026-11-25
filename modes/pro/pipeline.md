@@ -277,7 +277,7 @@ echo "years_experience: {years_experience} years of professional experience" \
 
 If `profile-for-job.mjs` fails or produces empty output, note the fallback in Step 9 and use the full profile bank (`{DATA_DIR}/config/profile_bank.json`, fallback repo `config/profile_bank.json`) in subsequent steps instead of `profile-filtered.json`.
 
-Then check every `always_include: true` experience block in `profile-filtered.json` has a non-empty achievement list (the `surface_in` filter can empty one). If one is empty, restore that block's achievements unfiltered from the bank and tell the writer and verifier why; otherwise the writer must render a bullet with no source.
+Then check every `always_include: true` experience block in `profile-filtered.json` has a non-empty achievement list (the `surface_in` filter can empty one). If one is empty, restore that block's achievements unfiltered from the bank and tell the writer and verifier why; otherwise the writer must render a bullet with no source. Blocks with `always_include_from` need no such check: `profile-for-job.mjs` already includes them, unfiltered if needed, from that date.
 
 ---
 

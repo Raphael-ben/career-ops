@@ -34,6 +34,8 @@ Bullet allocation is **data-driven** — read `profile_bank.rules.bullet_counts`
 
 **Mandatory blocks first.** Any block with `always_include: true` is included in every CV. Assign its `default` bullets (or `default_max` when a range is allowed and the page has room).
 
+**Blocks with `always_include_from`** appear only when `profile-filtered.json` keeps them (no `_conditional_eligible: false`). Render one as its date order places it (a current role goes first), with its stored `company` string verbatim, the `title_localized` title, and present tense while `end` is null; obey its `summary`'s naming limits (no product, client, repository, programme or user count when it says so).
+
 **Bullet count — MANDATORY explicit classification, one statement per block that has a `reduce_when`:**
 
 For each such block, before assigning its bullet count you MUST state your reasoning inline and **quote the rule data verbatim**:
@@ -118,7 +120,7 @@ Filling conventions from the template's fill-spec:
   \item Bullet text
 \end{experience}
 ```
-Date format: `Month.~'YY -- Month.~'YY` for completed; `Month.~'YY -- present` for a current role. Abbreviated months. Special chars: `\&`, `\%`, `\_`. No curly quotes (straight ASCII). No `\vspace` in the body.
+Date format: `Month.~'YY -- Month.~'YY` for completed; `Month.~'YY -- present` for a current role (e.g. `June~'26 -- present`). Abbreviated months. Special chars: `\&`, `\%`, `\_`. No curly quotes (straight ASCII). No `\vspace` in the body.
 
 **Education blocks** — after the education section header:
 ```latex
@@ -156,7 +158,7 @@ Rendered chars = strip `\item`, all LaTeX commands, count remaining visible char
 
 If computed total is under target, expand in this order (stop when in range): expand short bullets (< 90 chars → ≥ 100, using real achievement detail); expand education bullets from `notes`; add a not-yet-surfaced `surface_in`-compatible bullet to a block still below its `bullet_counts.default`; add the conditional prep education block if its space-fill trigger now fires. Never pad with content not in the profile bank; never exceed 3 lines per bullet.
 
-If computed total is over target, trim in this order: shorten the longest bullet from 2 lines to 1; remove the lowest-priority optional bullet; remove the conditional prep block; drop the flagship-experience block to its `reduce_to`/`default` floor.
+If computed total is over target, trim in this order: shorten the longest bullet from 2 lines to 1; remove the lowest-priority optional bullet; remove the conditional prep block; drop the flagship-experience block to its `reduce_to`/`default` floor. A block's `bullet_counts` `classification_note` may set a trim priority across blocks when it is shown; follow it.
 
 **This hand table is a ROUGH planning aid only. It is NOT the gate** — character counts do not predict rendered fill. The hand-table typically OVERESTIMATES by 5-15% at high bullet density; never trim before compiling — only the Step-10 measured gate decides. The real gate is Step 10.
 
@@ -169,7 +171,7 @@ If computed total is over target, trim in this order: shorten the longest bullet
 3. Compile: `cd {output_folder} && pdflatex -interaction=nonstopmode -halt-on-error {file_slug}_CV.tex`.
 4. Measure: `{PYTHON} cv_fitcheck.py {output_folder}/{file_slug}_CV.pdf` (real main-column fill via PyMuPDF; PASS = ≥ `profile_bank.verify.tolerances.cv_min_fill_pct`% fill, single page, AND non-negative bottom blank / margin). Optionally add `--ats --expect "<candidate.name>"` to also gate that the PDF's text is machine-extractable, the identity is present, and column order is stable.
 5. **Loop until PASS, adjusting only by selecting whole humanized units:**
-   - **Overflow (> `cv_max_pages` page):** drop the lowest-priority WHOLE bullet (conditional prep block → last optional experience bullet → weakest flagship bullet), then recompile.
+   - **Overflow (> `cv_max_pages` page):** drop the lowest-priority WHOLE bullet (conditional prep block → last optional experience bullet → weakest flagship bullet; a trim priority in a shown block's `bullet_counts` `classification_note` overrides this order), then recompile.
    - **Underfilled (< `cv_min_fill_pct`%):** restore a dropped bullet, or swap a bullet for its fuller profile-bank variant, then recompile.
    - Never close the gap by rewriting prose, padding, or inserting em dashes.
 
