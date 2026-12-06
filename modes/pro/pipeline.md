@@ -1,7 +1,7 @@
 # Mode: pro/pipeline — Full Job Application Pipeline
 
 ## Purpose
-Process a job posting end-to-end: classify → write CV + cover letter → humanize → compile LaTeX → verify → save package.
+Process a job posting end-to-end: classify → write CV + cover letter → humanize → strip invisible watermarks → compile LaTeX → verify → save package.
 
 ## Resolution — machine paths and profile bank
 
@@ -383,6 +383,18 @@ Fix criteria: Check 0 — reword the flagged phrase / replace the dash (then re-
 
 ---
 
+## Step 5.6 — Strip invisible watermarks (CV + cover letter)
+
+The last thing that touches the `.tex` before the PDFs are built. Removes zero-width characters, bidi marks, Unicode tag characters, variation selectors, soft hyphens and stray BOMs (invisible carriers a model or a pasted JD can leave in the text) with the deterministic Layer A script of the pinned watermarks-remover tool. Non-breaking spaces and `~` are kept.
+
+```bash
+node strip-watermarks.mjs "$CV" "$CL"
+```
+
+A file is rewritten only when something was removed, and keeps its mtime (the removed characters are invisible, so this is not a content edit and does not make `humanizer_report.json` stale). Exit 1 → **stop**: either the tool is missing (it prints the install command, `bash tools/update.sh watermarks`, run from the repo root) or the script failed. Never skip this step or substitute another cleaner; verify Step 0d checks the result independently with `clean-markers.mjs audit`.
+
+---
+
 ## Step 6 — Compile LaTeX
 
 ```bash
@@ -392,7 +404,7 @@ node generate-latex.mjs output/{folder}/{file_slug}_cover-letter.tex output/{fol
 
 - `--compile-only`: the pro templates are not upstream's `cv-template.tex`, so upstream's structure validator would reject them; this flag compiles any user-owned `.tex`.
 - `--skip-fact-check`, deliberately: upstream's built-in gate reads `cv.md` + `article-digest.md` from the data root, and this pipeline has no maintained `cv.md` (Step 1). Running it would check against a stale file, or skip silently when none exists. The fact gate runs instead in verify Step 0 with the right sources (`verify-cv-facts.mjs --source {profile_bank} --source computed-facts.txt`), as a blocker.
-- No text normalising happens at compile time. Em/en dashes and stock wording are caught by Step 5.5 Check 0, connector `--` by Check 1, `ß` by Check 5, and curly quotes by humanize pattern 19; the old compile-time silent rewrite script is gone.
+- No text normalising happens at compile time (Step 5.6 removes only invisible characters, before it). Em/en dashes and stock wording are caught by Step 5.5 Check 0, connector `--` by Check 1, `ß` by Check 5, and curly quotes by humanize pattern 19; the old compile-time silent rewrite script is gone.
 - Engine: `generate-latex.mjs` prefers tectonic when installed, else pdflatex (current machine: pdflatex). If tectonic appears and the pro template renders differently, `cv_fitcheck.py` still gates the result.
 
 If compilation fails (`"compiled": false` in the JSON, exit 1): report `compileError` and stop. Do NOT proceed to verify. Page fit is not judged here: `cv_fitcheck.py` in verify Step 0 is the only page-fit gate.
@@ -417,7 +429,7 @@ JD text: output/{folder}/jd.txt
 Write the verdict to output/{folder}/verifier_report.json.
 ```
 
-Note: verify.md Step 0 (the mechanical gates: cv_fitcheck, check-humanized, verify-cv-facts) runs with shell access before the sterile audit. Check: if the Agent errors or `verifier_report.json` is missing → treat as fail, stop. `fail` → run the verify.md **Fix loop** (writer fixes only the flagged sentences → Step 5 re-humanize → Step 5.5 → Step 6 → Step 7 again), max 3 verify rounds in total; after round 3 still `fail`, **stop**, report the remaining blockers, do NOT mark ready. `pass` / `pass_with_warnings` → continue. Any `unsupported` claim is a blocker, so `pass_with_warnings` can only carry non-provenance warnings (tone, tense ambiguity, banned phrase).
+Note: verify.md Step 0 (the mechanical gates: cv_fitcheck, check-humanized, verify-cv-facts, clean-markers audit) runs with shell access before the sterile audit. Check: if the Agent errors or `verifier_report.json` is missing → treat as fail, stop. `fail` → run the verify.md **Fix loop** (writer fixes only the flagged sentences → Step 5 re-humanize → Step 5.5 → Step 5.6 → Step 6 → Step 7 again), max 3 verify rounds in total; after round 3 still `fail`, **stop**, report the remaining blockers, do NOT mark ready. `pass` / `pass_with_warnings` → continue. Any `unsupported` claim is a blocker, so `pass_with_warnings` can only carry non-provenance warnings (tone, tense ambiguity, banned phrase).
 
 ---
 
@@ -523,7 +535,7 @@ output/Company/YYYYMMDD_Company_Role/
 ├── classification.json     ← Step 3.5
 ├── profile-filtered.json   ← Step 3.5 (profile-for-job.mjs)
 ├── computed-facts.txt      ← Step 3.5 (years_experience from Step 1; fact-gate source)
-├── humanizer_report.json   ← humanize subagent (Step 5); must be newer than both .tex
+├── humanizer_report.json   ← humanize subagent (Step 5); must be newer than both .tex (Step 5.6 keeps the .tex mtime)
 ├── {file_slug}_CV.tex                  ← write-cv subagent (Step 4a)
 ├── {file_slug}_CV.pdf                  ← compiled (Step 6)
 ├── {file_slug}_cover-letter.tex        ← write-cl subagent (Step 4b)

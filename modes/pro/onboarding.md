@@ -215,7 +215,7 @@ Notion), and requests to the job boards. Personal-detail redaction applies only 
 third-party LLM runners (OpenRouter / OpenAI / Gemini), not to Claude, Tavily or Notion.
 
 Updates: run `bash tools/update.sh` in the repo root once a month (it updates everything), or one part
-only with `bash tools/update.sh career-ops`, `template` or `humanizer`. Every scan checks for newer
+only with `bash tools/update.sh career-ops`, `template`, `humanizer` or `watermarks`. Every scan checks for newer
 versions without using Claude, and the next session tells you what to update and the exact command;
 `/jobhunter update` runs the same check on demand. Python/npm packages reinstall via `bash setup.sh`.
 Never run update-system.mjs apply directly.

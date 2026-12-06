@@ -24,13 +24,18 @@ node check-humanized.mjs {profile_bank} "$CV" "$CL"
 # 0c. Fact gate on BOTH .tex, sources = the bank + orchestrator-computed facts only
 node verify-cv-facts.mjs "$CV" --source {profile_bank} --source $OUT/computed-facts.txt
 node verify-cv-facts.mjs "$CL" --source {profile_bank} --source $OUT/computed-facts.txt
+
+# 0d. No invisible Unicode left in BOTH .tex (independent of the pipeline Step 5.6 cleaner)
+node clean-markers.mjs audit "$CV" "$CL"
 ```
 
 - **0a `cv_fitcheck.py`** — exit 0 = full single page (≥ `profile_bank.verify.tolerances.cv_min_fill_pct`% fill, within `cv_max_pages`, bottom blank ≥ 8pt). Exit 1 = overflow or underfill → back to `write-cv` to adjust **by selecting whole humanized bullets** (drop the lowest-priority bullet if overflowing; restore a dropped bullet / use the fuller profile-bank variant if underfilled). Never pad with invented prose or em dashes. Add `--ats --expect "<profile_bank.candidate.name>"` to also gate extractability, identity and column order.
 - **0b `check-humanized.mjs`** — wraps upstream `cv-voice.mjs` (no CLI of its own; calling it directly always exits 0). Exit 1 on any stock phrase / bare `profile_bank.humanize.banned_words*` entry not in the bank's own content, any Unicode em/en dash outside a date range, or a missing/stale `humanizer_report.json` (older than either `.tex` = the file was edited after humanize). A stale or missing report goes back to `pro/humanize.md`; the humanize step is never optional and cannot be bypassed by reasoning about document quality.
 - **0c `verify-cv-facts.mjs`** — reads `profile_bank.json` directly as a `--source` (no adapter, no `config/cv-facts.json` needed; its "fact-gate config not found" stderr line is expected). Exit 1 lists metric-like or named facts absent from the sources. Each listed item is a blocker unless it is demonstrably not a claim about the candidate (a product or model name quoted from the JD, e.g. an aircraft type); record each such exception with its quote in `verifier_report.json` → `mechanical.fact_gate_exceptions`. Never add JD text as a `--source`: that would launder JD echo into evidence. On a non-English document it prints "scope-verb and adoption checks did not run" (exit 0); the per-sentence table below covers those by hand.
 
-Record the four results in `verifier_report.json` → `mechanical` (see Output format).
+- **0d `clean-markers.mjs audit`** — exit 1 = a zero-width / bidi / tag / variation-selector / soft-hyphen character is still in a `.tex`: pipeline Step 5.6 (`strip-watermarks.mjs`) did not run or did not finish. Re-run Step 5.6, then Step 6 and verify. Never clear it with `clean-markers.mjs clean`: the cleaner and the checker are deliberately different tools.
+
+Record the five results in `verifier_report.json` → `mechanical` (see Output format).
 
 ## Sterile context
 
@@ -111,6 +116,7 @@ Return strictly this JSON, no preamble:
     "check_humanized": "PASS | FAIL + script lines",
     "fact_gate_cv": "pass | warn | fail + listed items",
     "fact_gate_cl": "pass | warn | fail + listed items",
+    "hidden_chars": "PASS | FAIL + script lines",
     "fact_gate_exceptions": [ { "item": "6x", "quote": "...", "why_not_a_claim": "aircraft model from the JD" } ]
   },
   "claims": [ { "document": "cover_letter", "location": "paragraph_1", "sentence": "...", "ach_id": "ach_x | null", "status": "backed | paraphrase | unsupported" } ],
@@ -145,7 +151,7 @@ Return strictly this JSON, no preamble:
 1. **Verify** (Step 0 + audit) → `fail` with flagged sentences/bullets.
 2. **Writer fixes only the flagged sentences.** Send `write-cv` / `write-cl` the `flags[]` entries (location + verbatim sentence + issue). The writer rewrites or deletes those sentences only, citing an `ach_id` for every replacement in its working notes, or omits the claim. No other sentence changes. CV page-fit fixes are whole-bullet selection only.
 3. **Re-humanize** both files (`pro/humanize.md`), which regenerates `humanizer_report.json`; a report older than either `.tex` fails Step 0b.
-4. **Re-run** pipeline Step 5.5 lint and Step 6 compile, then **re-verify** from Step 0 with a fresh, sterile verifier (no memory of the previous round).
+4. **Re-run** pipeline Step 5.5 lint, Step 5.6 watermark strip and Step 6 compile, then **re-verify** from Step 0 with a fresh, sterile verifier (no memory of the previous round).
 
 Stop after round 3 if it still fails: report the remaining blockers verbatim to the user and do not mark the package ready.
 

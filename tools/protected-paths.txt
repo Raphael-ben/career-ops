@@ -60,6 +60,7 @@ deep/run_deep.py
 deep/boards.yml
 deep/README.md
 check-humanized.mjs
+strip-watermarks.mjs
 modes/onboarding.md
 tools/leak-check-exclude.txt
 templates/cv-fill-spec.pro.md
