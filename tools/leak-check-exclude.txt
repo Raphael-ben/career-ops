@@ -5,3 +5,5 @@
 sponsor-check.mjs
 # SVG path data is full of numbers that collide with numeric owner patterns
 docs/**/*.svg
+# upstream employer directory (santifer/career-ops employers/): public board slugs collide with owner name/employer patterns
+employers/boards/**/*.ndjson
