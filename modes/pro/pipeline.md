@@ -385,13 +385,13 @@ Fix criteria: Check 0 — reword the flagged phrase / replace the dash (then re-
 
 ## Step 5.6 — Strip invisible watermarks (CV + cover letter)
 
-The last thing that touches the `.tex` before the PDFs are built. Removes zero-width characters, bidi marks, Unicode tag characters, variation selectors, soft hyphens and stray BOMs (invisible carriers a model or a pasted JD can leave in the text) with the deterministic Layer A script of the pinned watermarks-remover tool. Non-breaking spaces and `~` are kept.
+The last thing that touches the `.tex` before the PDFs are built. Removes zero-width characters, bidi marks, Unicode tag characters, variation selectors, soft hyphens and stray BOMs (invisible carriers a model or a pasted JD can leave in the text) with the deterministic Layer A script of the pinned watermarks-remover tool; that tool also drops other format (Cf), private-use and noncharacter code points, none of which belong in this LaTeX source. Non-breaking spaces, `~` and all visible text are kept.
 
 ```bash
 node strip-watermarks.mjs "$CV" "$CL"
 ```
 
-A file is rewritten only when something was removed, and keeps its mtime (the removed characters are invisible, so this is not a content edit and does not make `humanizer_report.json` stale). Exit 1 → **stop**: either the tool is missing (it prints the install command, `bash tools/update.sh watermarks`, run from the repo root) or the script failed. Never skip this step or substitute another cleaner; verify Step 0d checks the result independently with `clean-markers.mjs audit`.
+A file is replaced (atomically) only when something was removed, and keeps its mode and mtime (the removed characters are invisible, so this is not a content edit and does not make `humanizer_report.json` stale). If the tool is not installed, the script prints a WARNING with the install command (`bash tools/update.sh watermarks`, from the repo root), cleans with the built-in `clean-markers.mjs clean` (exactly the set verify 0d audits) and continues: pass the warning on to the user in the Step 9 report. Exit 1 is a real failure (a file could not be read, replaced or given back its mtime): **stop** and report its message. Never skip this step; verify Step 0d checks the result with `clean-markers.mjs audit`.
 
 ---
 
