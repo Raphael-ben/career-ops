@@ -39,6 +39,7 @@ for _v in (_os.path.join(_os.path.dirname(_HERE), ".venv", "bin", "python3"),
         break
 
 import argparse
+import os
 import re
 import sys
 
@@ -180,6 +181,30 @@ def main():
     page = doc[0]
 
     fill_fail = check_fill(page, pages)
+
+    # Clipped minipage content is never drawn, so the PDF alone can pass a CV whose
+    # last section fell off the page; the LaTeX log next to the PDF records it.
+    log = os.path.splitext(args.pdf)[0] + ".log"
+    tex = os.path.splitext(args.pdf)[0] + ".tex"
+    stale = os.path.exists(log) and os.path.getmtime(log) < os.path.getmtime(args.pdf) - 5
+    if (stale or not os.path.exists(log)) and os.path.exists(tex):
+        # generate-latex.mjs keeps no log; a draft-mode pass (no PDF written) recreates it
+        import shutil, subprocess, tempfile
+        if shutil.which("pdflatex"):
+            tmp = tempfile.mkdtemp()
+            subprocess.run(["pdflatex", "-interaction=nonstopmode", "-draftmode",
+                            "-output-directory", tmp, os.path.abspath(tex)],
+                           cwd=os.path.dirname(os.path.abspath(tex)),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+            log = os.path.join(tmp, os.path.basename(log))
+    if os.path.exists(log):
+        over = re.findall(r"Overfull \\vbox \(([\d.]+)pt too high\) has occurred while \\output is active",
+                          open(log, encoding="latin-1").read())
+        if over:
+            print(f"BLOCKER: clipped overflow — main column {max(map(float, over)):.0f}pt too tall "
+                  f"(LaTeX log); trailing content is cut off the page. Drop the lowest-priority "
+                  f"WHOLE bullet, then recompile.")
+            fill_fail = True
 
     ats_fail = False
     if args.ats:
