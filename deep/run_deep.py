@@ -346,6 +346,8 @@ def harvest_ats(cfg, cutoff, today, budget, log):
                 fails.append(f"{t}/{kw}: {str(e)[:60]}")
                 break
             for p in r.get("jobPostings", []):
+                if not p.get("externalPath"):  # some tenants return path-less stubs; skip, don't crash the layer
+                    continue
                 loc = p.get("locationsText", "")
                 if not fac and not CH.search(loc) and not CH.search(p.get("externalPath", "")):
                     continue
