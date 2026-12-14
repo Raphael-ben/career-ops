@@ -3,7 +3,7 @@
 > Adapted from [blader/humanizer](https://github.com/blader/humanizer) — LaTeX-specific fork with 30 rules tuned for job application CVs and cover letters.
 > Original work Copyright (c) 2025 Siqi Chen, MIT License.
 
-> Based on blader v2.5.1, rules ported through v4.0.0 (except the add-facts rule).
+> Based on blader v2.5.1, rules ported through v5.0.0, except: the add-facts rule (4.0.0, and the 5.0.0 wording about adding voice, context or humor), the purposeful-dash allowance (5.0.0; the dash policy below is what the lint enforces) and the pasted-text output format (5.0.0).
 > **Differs from upstream 4.0.0 on purpose: no new facts, ever.** Upstream 4.0.0 lets the humanizer add true specific details where text is generic. This pipeline does not: never add a claim, figure, name or detail that the source documents (profile_bank, JD) do not contain. Where the text is generic, tighten the wording or cut it, never add.
 
 ## Purpose
@@ -59,6 +59,7 @@ These are data-driven. Read the lists from the profile bank and ban every entry,
 - Replace `—` (U+2014) with a comma or restructure.
 - Replace LaTeX `--` used as a **clause connector** (pattern: `word -- word` in prose) with a comma, colon, or two sentences. Example: "My background combines X -- each tested in Y" → "My background combines X, each tested in Y."
 - Exception: keep `--` for **numeric ranges** (e.g. `3--5M`, `CHF 1--5M`, `Aug.~'21 -- Jul.~'22`) and date ranges. The test: is the `--` between two numbers/dates? Keep it. Connecting prose phrases? Replace it.
+- A Unicode en dash `–` (U+2013) is tolerated by the lint only between two years (`2021–2023`). In any other numeric range (`20–25%`, `pp. 12–18`) write LaTeX `--` instead; never turn a range into a comma or "to" sentence. A dash that joins clauses is a connector and is always replaced, however purposeful it looks.
 
 ---
 
@@ -87,17 +88,17 @@ All 30 patterns and bans above describe **concepts**, not English words. Apply t
 
 ## 30 Humanization Patterns
 
-Apply all of these. Source: blader/humanizer SKILL.md v2.5.1 (numbering), with rule deltas ported through v4.0.0 (upstream b48c832, add-facts rule excluded), based on Wikipedia's "Signs of AI writing" guide.
+Apply all of these. Source: blader/humanizer SKILL.md v2.5.1 (numbering), with rule deltas ported through v5.0.0 (add-facts rule, purposeful dashes and pasted-text output excluded; see header), based on Wikipedia's "Signs of AI writing" guide.
 
 ### Content Patterns
 
 **1. Significance inflation** — Words: stands/serves as, is a testament/reminder, vital/significant/crucial/pivotal/key role, underscores/highlights its importance, reflects broader, symbolizing, contributing to, setting the stage for, marks a shift, key turning point, evolving landscape, indelible mark. Fix: state the fact directly.
 
-**2. Notability name-dropping** — Words: independent coverage, local/national media outlets, active social media presence. Fix: cite specifically or remove. Also (upstream #2 widening): a sentence after a bullet or example that names what it already showed ("This shows my ability to...", "This experience taught me...", "The result was clear:"), and dramatic one-line closers ("That distinction matters."). Fix: cut it unless it adds a new fact.
+**2. Notability name-dropping** — Words: independent coverage, local/national media outlets, active social media presence. Fix: cite specifically or remove. Also (upstream #2 widening): a sentence after a bullet or example that names what it already showed ("This shows my ability to...", "This experience taught me...", "The result was clear:"), and dramatic one-line closers ("That distinction matters."). Also (upstream 4.1.0): a closing "Overall" or "Ultimately" verdict that restates the paragraph (DE `Insgesamt`, `Letztlich`; FR `En somme`, `Au final`). Fix: cut it unless it adds a new fact.
 
 **3. Shallow -ing phrases** — Words: highlighting, underscoring, emphasizing, ensuring, reflecting, symbolizing, contributing to, cultivating, fostering, encompassing, showcasing (tacked on to add fake depth). Fix: remove the dangling participle or replace with a concrete fact.
 > Before: "led the integration, contributing to a 20% efficiency gain, highlighting the team's…"
-> After: "led the integration, achieving a 20% efficiency gain"
+> After: "led the integration; efficiency rose 20%"
 
 **4. Promotional language** — Words: boasts a, vibrant, rich (figurative), profound, enhancing its, showcasing, exemplifies, commitment to, nestled, in the heart of, groundbreaking, renowned, breathtaking, stunning. Fix: neutral factual language.
 
@@ -139,7 +140,7 @@ Apply all of these. Source: blader/humanizer SKILL.md v2.5.1 (numbering), with r
 
 **27. Persuasive authority tropes** — Phrases: The real question is, at its core, in reality, what really matters, fundamentally, the deeper issue, the heart of the matter. Fix: state the ordinary point directly.
 
-**28. Signposting and announcements** — Phrases: Let's dive in, let's explore, let's break this down, here's what you need to know, without further ado. Fix: start with the content.
+**28. Signposting and announcements** — Phrases: Let's dive in, let's explore, let's break this down, here's what you need to know, without further ado. Also (upstream 4.1.0): "the part" as a stand-in: "the hard part was X" stages X, and "the part that mattered" points at something the text never names. Fix: start with the content; state X directly, or name what "the part" refers to from the text itself.
 
 **29. Fragmented headers / filler openers** — A heading/bullet opener followed by a generic sentence that restates it before the real content. Fix: remove the filler sentence.
 
@@ -166,12 +167,12 @@ Apply all of these. Source: blader/humanizer SKILL.md v2.5.1 (numbering), with r
 ## Process
 
 1. Read the full `.tex` file
-2. Identify all text regions (bullets and cover letter paragraphs)
+2. Identify all text regions (bullets and cover letter paragraphs). Before any pattern check, mark what to protect (upstream 5.0.0): direct quotations are copied exactly and no pattern applies inside them; the writer's own voice (a deliberate turn of phrase, first person, the strength of a conclusion) stays unless a pattern or ban requires the change
 3. For each text region:
    a. Apply hard constraints filter first (mark anything that would change facts/structure as off-limits)
    b. Scan against all 30 patterns + the `profile_bank.humanize.*` bans
-   c. Rewrite only the flagged phrases; leave everything else identical. Where a sentence is generic, tighten or cut it; do not add a detail
-4. **Check the draft, facts first.** Before judging tone, ask whether the rewrite dropped or changed any fact, name, number, date, quote, ranking, or claim that two things happen at the same time (rewrites under patterns 9, 10 and 15/16 drop these most often), or added any detail the source lacks. Treat a lost, changed or added claim as an error unless a pattern calls for cutting it. Then ask "What still reads as obviously AI-generated?" and fix any remaining tells
+   c. Rewrite only the flagged phrases; leave everything else identical. Where a sentence is generic, tighten or cut it; do not add a detail. Edit for voice and meaning, not toward a word count, within the format's length limits: a CV bullet must never get longer than its input (the CV is fitted to exactly one page), and the cover letter stays within `profile_bank.verify.tolerances` (5b)
+4. **Check the draft, facts first.** Before judging tone, ask whether the rewrite dropped or changed any fact, name, number, date, quote, ranking, or claim that two things happen at the same time (rewrites under patterns 9, 10 and 15/16 drop these most often), or added any detail the source lacks. Treat a lost, changed or added claim as an error unless a pattern calls for cutting it. Then ask "What still reads as obviously AI-generated?" and fix any remaining tells. Check the rewrite itself, not only the input (upstream 5.0.0): staged fragments or a dramatic reveal you introduced, paragraphs that now make the same move in the same order, and generic reactions ("which was rewarding", "a great learning experience"). Put such sentences back together or cut them
 5. **Cover-letter-specific checks (run after pattern pass):**
    a. **Grades**: if `profile_bank.rules.education_display.cgpa_never_in_cover_letter` is true, scan `\CLParagraph{}` blocks for any numeric grade (`CGPA`, `GPA`, or any decimal next to `/6` / `/4` / `/5`). Remove the numeric score entirely — keep only institution and degree name.
    b. **Word count**: count words inside all `\CLParagraph{}` blocks combined. If the total exceeds `profile_bank.verify.tolerances.cover_letter_max_words`, trim the longest paragraph(s) by cutting generic or repeated observations until within limit. Never cut factual claims or the formal close. Report the trim in `changes`.
