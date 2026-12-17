@@ -446,14 +446,16 @@ drift_check() {
     DRIFT_WARNS+=("lib/pipeline-sections.mjs now names a 'Scan' section; '## Scan <date>' blocks may be read as Pending/Processed")
   fi
 
-  # flags the prompt layer passes to upstream node scripts
+  # flags the prompt layer passes to upstream node scripts; one command per
+  # match (up to a backtick or shell separator), so a flag of another script on
+  # the same prose line is not charged to the first `node x.mjs` found there
   while IFS= read -r line; do
     f="$(printf '%s' "$line" | grep -oE 'node +(career-ops/)?[A-Za-z0-9_./-]+\.mjs' | head -1 | awk '{print $2}' | sed 's#^career-ops/##')"
     [ -f "$f" ] || continue
     for flag in $(printf '%s' "$line" | grep -oE -- ' --[a-z0-9-]+' | sort -u); do
       grep -qF -- "$flag" "$f" || DRIFT_WARNS+=("modes/pro calls '$f $flag'; $f no longer mentions it")
     done
-  done < <(grep -hE 'node +(career-ops/)?[A-Za-z0-9_./-]+\.mjs' modes/pro/*.md 2>/dev/null)
+  done < <(grep -ohE 'node +(career-ops/)?[A-Za-z0-9_./-]+\.mjs[^`|;&]*' modes/pro/*.md 2>/dev/null)
 
   # portals.yml keys nobody reads (upstream scanner or fork layer)
   if [ -f portals.yml ]; then
