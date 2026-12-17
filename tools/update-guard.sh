@@ -456,6 +456,8 @@ drift_check() {
     || DRIFT_WARNS+=("scan.mjs no longer writes '- [ ] url | company | title' pipeline rows; check scan_aggregate.pipeline_row()")
   [ "$(pipeline_sections_probe)" = "$PIPELINE_SECTIONS_EXPECTED" ] \
     || DRIFT_WARNS+=("pipeline section semantics changed (probe: $(pipeline_sections_probe)); '## Scan <date>' blocks may change meaning")
+  [ -d web ] && node update-system.mjs check 2>/dev/null | grep -q '"web":{"status":"stale"' \
+    && DRIFT_WARNS+=("web/ is behind the release (update-system check web.status=stale); see docs/SCRIPTS.md update:check")
   if grep -qiE "\[\s*'scan" lib/pipeline-sections.mjs 2>/dev/null; then
     DRIFT_WARNS+=("lib/pipeline-sections.mjs now names a 'Scan' section; '## Scan <date>' blocks may be read as Pending/Processed")
   fi
@@ -542,6 +544,12 @@ do_update() {
   # "preserves" pristine old upstream files -> interface lag. Fork-owned files
   # are protected-paths and get restored from the snapshot right below.
   node update-system.mjs apply --force --confirm || { FIRST_FAIL="update-system.mjs apply failed"; exit 1; }
+
+  # web/ is its own release component and apply never touches it (#3269): sync it to the
+  # same tag (docs/SCRIPTS.md update:check) so web/core parity holds. Staged, so commit_repairs commits it.
+  git fetch -q https://github.com/career-ops-hq/career-ops.git "refs/tags/career-ops-v$REMOTE_VERSION" \
+    && git restore --source=FETCH_HEAD --staged --worktree -- web/ \
+    || { FIRST_FAIL="web/ sync to career-ops-v$REMOTE_VERSION failed"; exit 1; }
 
   # Pre-repair: updater may have committed; manifest check is on the working tree.
   if ! repair_protected; then FIRST_FAIL="protected files could not be restored"; exit 1; fi
