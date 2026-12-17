@@ -50,7 +50,7 @@ cd career-ops && {PYTHON} scan_aggregate.py --date $(date +%F)
 ```
 
 Notes on the funnel:
-- **Recency gate**: postings older than `profile.yml scan.max_age_days` are dropped. Unknown dates pass (triage/liveness catches stale ones).
+- **Recency gate**: postings older than `profile.yml scan.max_age_days` are dropped. Unknown dates pass (triage/liveness catches stale ones), except undated `linkedin.com/jobs/view/<id>` rows whose job id implies an age over `scan.linkedin_max_age_days` (default `max_age_days`); the scan summary counts them as `li_id_dropped`.
 - **Borderline bucket**: titles matching no positive keyword (but no negative either) land in a `### Borderline` section of pipeline.md. **The LLM triage step MUST evaluate them like any other entry** — they exist precisely because the keyword list mislabels roles like "Business Manager" or "Founder's Office Lead". Never delete the borderline section unprocessed.
 
 > ⚠️ **Do NOT hand-process the scraper output.** Each scraper returns ~180 jobs (~350 total); filtering/deduping that many by hand in-context is the exact thing that "didn't work" before. Always use `scan_aggregate.py`. It is UNTRACKED on purpose so career-ops updates can't wipe it (unlike `scan.mjs`).

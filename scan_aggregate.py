@@ -22,7 +22,9 @@ WHAT IT DOES:
        neither      -> BORDERLINE -> pipeline.md borderline section,
                        culled later by the LLM triage step
   4. Recency gate: when date_posted is known and older than
-     profile.yml scan.max_age_days (default 45) -> drop. Unknown date -> keep.
+     profile.yml scan.max_age_days (default 45) -> drop. Unknown date -> keep,
+     except undated linkedin.com/jobs/view rows whose job id implies an age
+     over scan.linkedin_max_age_days (default max_age_days) -> drop.
   5. Dedup by URL against data/scan-history.tsv, then append survivors to
      scan-history.tsv and pipeline.md.
 
@@ -418,6 +420,9 @@ def run_tavily(profile_cfg, portals_cfg, start=None, deadline=None, state=None):
                    "max_results": 8, "country": "switzerland"}
         if include:
             payload["include_domains"] = include
+        if "linkedin.com" in include:
+            # live-tested 2026-12-17: keeps results, drops the 1-2 year old indexed pages
+            payload["time_range"] = "month"
         left = remaining_budget(start, deadline, 30)
         if left < 5:
             print(f"  deadline: skipping remaining tavily queries (from {q.get('name','?')})",
@@ -740,6 +745,43 @@ def fresh_enough(date_posted, max_age_days, today):
     except ValueError:
         return True
     return (today - posted).days <= max_age_days
+
+
+# LinkedIn ids grow ~0.5M/day (fit on 797 dated pipeline rows: 505k/day).
+# 600k errs toward keeping: estimated age is ~17% younger than real.
+LINKEDIN_IDS_PER_DAY = 600_000
+LINKEDIN_ANCHOR = (4502112549, datetime.date(2026, 12, 16))
+_LI_ID = re.compile(r"^https?://(?:[\w-]+\.)?linkedin\.com/jobs/view/(?:[^/?#]*-)?(\d{8,12})(?:[/?#]|$)", re.I)
+
+
+def linkedin_id(url):
+    m = _LI_ID.match((url or "").strip())
+    return int(m.group(1)) if m else None
+
+
+def linkedin_anchor(jobs):
+    """Highest LinkedIn id among rows with a real date_posted (that row's date),
+    else the hard-coded anchor."""
+    best = None
+    for j in jobs:
+        i, d = linkedin_id(j.get("url")), (j.get("date_posted") or "").strip()[:10]
+        if i and _ISO_DATE.match(d) and (best is None or i > best[0]):
+            try:
+                best = (i, datetime.date.fromisoformat(d))
+            except ValueError:
+                pass
+    return best or LINKEDIN_ANCHOR
+
+
+def linkedin_stale_by_id(url, max_age_days, today, anchor=LINKEDIN_ANCHOR):
+    """True when an undated LinkedIn URL's job id implies age > max_age_days.
+    Unparseable id -> False (keep)."""
+    i = linkedin_id(url)
+    if i is None:
+        return False
+    # shortcut: linear id->date model, no per-year drift; recalibrate from pipeline.md "posted:" rows if ids/day drifts
+    est = (today - anchor[1]).days + (anchor[0] - i) / LINKEDIN_IDS_PER_DAY
+    return est > max_age_days
 
 
 def pipeline_row(j):
@@ -1212,6 +1254,31 @@ def selftest():
     assert (w["first_seen"], w["portal"], w["title"], w["company"]) == \
         ("2026-11-07", "tavily", "T x", "Co"), w
 
+    # ── undated LinkedIn rows aged by job id ──
+    td, a0 = datetime.date(2026, 12, 17), LINKEDIN_ANCHOR
+    L = lambda i, pre="https://www.linkedin.com/jobs/view/": pre + str(i)
+    assert linkedin_stale_by_id(L(3978442021), 45, td, a0)           # 2+ years
+    assert linkedin_stale_by_id(L(4336601807), 45, td, a0)           # ~1 year
+    assert not linkedin_stale_by_id(L(4502112549), 45, td, a0)       # yesterday
+    assert not linkedin_stale_by_id(L(4495000000), 45, td, a0)       # ~2 weeks
+    assert linkedin_stale_by_id(L("data-analyst-at-x-3978442021", "https://ch.linkedin.com/jobs/view/"), 45, td, a0)
+    assert linkedin_stale_by_id(L("3978442021/?trk=a&b=1"), 45, td, a0)
+    assert linkedin_stale_by_id("https://uk.linkedin.com/jobs/view/x-y-3978442021?refId=1", 45, td, a0)
+    assert not linkedin_stale_by_id("https://www.linkedin.com/jobs/view/", 45, td, a0)
+    assert not linkedin_stale_by_id("https://www.linkedin.com/jobs/view/abc", 45, td, a0)
+    assert not linkedin_stale_by_id("https://example.com/jobs/view/3978442021", 45, td, a0)
+    assert not linkedin_stale_by_id(L(7515424120235253760), 45, td, a0)  # not a real id: keep
+    assert linkedin_anchor([{"url": L(1)}]) == a0                    # no dated row -> hard-coded
+    an = linkedin_anchor([{"url": L(4600000000), "date_posted": "2027-03-01"},
+                          {"url": L(4700000000)},                    # undated: ignored
+                          {"url": L(4500000000), "date_posted": "2027-02-01"}])
+    assert an == (4600000000, datetime.date(2027, 3, 1)), an
+    # run-derived anchor: id 4502112549 is ~100 days old against a March anchor
+    assert linkedin_stale_by_id(L(4502112549), 45, datetime.date(2027, 3, 1), an)
+    assert not linkedin_stale_by_id(L(4502112549), 45, td, a0)
+    # dated rows are never touched by the id gate (fresh_enough only)
+    assert fresh_enough("2026-12-10", 45, td)
+
     # ── applicants / posted in pipeline rows: shown when known, never invented ──
     row = pipeline_row({"url": "u", "company": "C", "title": "T", "source": "linkedin-guest",
                         "applicants": "12", "date_posted": "2026-11-05"})
@@ -1398,6 +1465,12 @@ def main():
 
     raw = len(jobs)
     fresh = [j for j in jobs if fresh_enough(j.get("date_posted"), max_age, today)]
+    li_cap = int((profile.get("scan") or {}).get("linkedin_max_age_days", max_age))
+    li_anchor = linkedin_anchor(jobs)
+    n_fresh = len(fresh)
+    fresh = [j for j in fresh if (j.get("date_posted") or "").strip()[:10]
+             or not linkedin_stale_by_id(j.get("url"), li_cap, today, li_anchor)]
+    li_id_dropped = n_fresh - len(fresh)
     lpass = [j for j in fresh if location_ok(j.get("location"), allow, block)]
 
     blacklist = load_blacklist()
@@ -1460,6 +1533,7 @@ def main():
 
     funnel = (f"\nats-full: {ats_full_new} new rows (writes pipeline.md/scan-history.tsv directly)\n"
               f"Funnel: raw={raw}  fresh(<={max_age}d)={len(fresh)}  "
+              f"li_id_dropped={li_id_dropped}  "
               f"location_ok={len(lpass)}  neg_dropped={dropped_neg}  "
               f"blacklist_dropped={dropped_blacklist}  "
               f"fuzzy_dropped={fuzzy_dropped}  ")
