@@ -18,7 +18,7 @@
       background: white; border: 1px solid #e0e0e0;
       border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 12px;
     }
-    .hint { color: #666; font-size: 11px; margin-top: 2px; word-break: break-word; }
+    .hint { color: #666; font-size: 11px; margin-top: 2px; word-break: break-word; white-space: pre-line; }
     button {
       padding: 3px 10px; border-radius: 4px;
       border: 1px solid #ccc; cursor: pointer;
@@ -30,15 +30,21 @@
   </style>
 </head>
 <body>
+  <div id="ver" class="hint"></div>
+  <div id="picker" class="hint"></div>
   <label for="folder">Application folder</label>
   <input type="file" id="folder" webkitdirectory>
   <label for="pick">Or pick files (apply.json + PDFs)</label>
   <input type="file" id="pick" multiple accept=".json,.pdf">
   <div id="pkg"></div>
   <div id="warn"></div>
+  <label style="font-weight:400"><input type="checkbox" id="dry"> Check only (no clicks, no typing: report what Fill would do)</label>
   <button id="fill" class="primary" disabled>Fill this step</button>
+  <div id="loaded" class="hint"></div>
   <div id="report"></div>
   <button id="copyClaude" class="primary" hidden>Copy for Claude</button>
+  <div id="diag" class="hint"></div>
+  <button id="copyDiag" class="primary" hidden>Copy diagnostics</button>
   <script src="ats/workday.js"></script>
   <script src="sidebar.js"></script>
 </body>

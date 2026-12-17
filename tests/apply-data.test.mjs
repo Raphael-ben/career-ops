@@ -124,9 +124,21 @@ test('isCurrent treats YYYY-MM end as end of month and null end as open', () => 
 
 test('education from CV school and bank years', () => {
   const { education } = build();
-  assert.deepEqual(education[0], { school: 'HSG - University of St. Gallen', degreeCode: 'MBA', degreeText: 'Master of Business Administration (MBA)', fieldOfStudy: 'Business Administration', startYear: 2020, endYear: 2021 });
+  assert.deepEqual(education[0], { school: 'HSG - University of St. Gallen', institution: 'University of St. Gallen (HSG)', location: null, aliases: [], successors: [], doNotConfuse: [], degreeCode: 'MBA', degreeText: 'Master of Business Administration (MBA)', fieldOfStudy: 'Business Administration', startYear: 2020, endYear: 2021 });
   assert.equal(education[1].degreeCode, 'MS');
   assert.equal(education[1].school, 'Example Institute');
+});
+
+test('languages come from the bank candidate, as written (filler v2.2.3)', () => {
+  const bank = { ...BANK, candidate: { ...BANK.candidate, languages: [{ language: 'French', level: 'native' }, { language: 'German', level: 'C1' }] } };
+  assert.deepEqual(build({ bank }).languages, [{ language: 'French', level: 'native' }, { language: 'German', level: 'C1' }]);
+  assert.deepEqual(build().languages, BANK.candidate.languages ? BANK.candidate.languages.map(({ language, level }) => ({ language, level })) : []);
+});
+
+test('education aliases / do_not_confuse are copied from the bank (optional)', () => {
+  const bank = { ...BANK, education: BANK.education.map((e, i) => (i === 1 ? { ...e, aliases: ['Alias School A'], successors: ['Successor B'], do_not_confuse: ['Lookalike C'] } : e)) };
+  const { education } = build({ bank });
+  assert.deepEqual([education[1].aliases, education[1].successors, education[1].doNotConfuse], [['Alias School A'], ['Successor B'], ['Lookalike C']]);
 });
 
 test('degreeCode table', () => {

@@ -124,7 +124,10 @@ export function buildApplyData({ tex, bank, classification, pdfNames, today, now
   });
   const education = cv.education.map(b => {
     const e = findBankEntry(bank.education, b.org, cvStartYear(b.dates), 'institution');
-    return { school: b.org, degreeCode: degreeCode(e.degree), degreeText: e.degree, fieldOfStudy: e.field_of_study ?? '',
+    // institution + location: extra search queries and context for the Workday school catalogue (filler v2.2.3)
+    return { school: b.org, institution: e.institution ?? null, location: e.location ?? null,
+      aliases: e.aliases ?? [], successors: e.successors ?? [], doNotConfuse: e.do_not_confuse ?? [],
+      degreeCode: degreeCode(e.degree), degreeText: e.degree, fieldOfStudy: e.field_of_study ?? '',
       startYear: ym(e.start)[0], endYear: ym(e.end)[0] };
   });
   const [firstName, ...rest] = c.name.split(/\s+/);
@@ -140,6 +143,7 @@ export function buildApplyData({ tex, bank, classification, pdfNames, today, now
       city: contact.city, country: contact.country, linkedin: contact.linkedin ?? null, previouslyWorked: false,
     },
     work, education, skills: cv.skills.slice(0, 10),
+    languages: (c.languages ?? []).map((l) => ({ language: l.language, level: l.level })),
     files: { cv: pdf(`${c.file_slug}_CV.pdf`), coverLetter: pdf(`${c.file_slug}_cover-letter.pdf`) },
   };
 }

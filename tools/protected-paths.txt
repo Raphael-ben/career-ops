@@ -54,6 +54,10 @@ extension/ats/workday.js
 extension/fill/workday-fill.js
 tests/apply-data.test.mjs
 tests/workday-map.test.mjs
+tests/workday-fill-events.test.mjs
+extension/picker-server.mjs
+tests/picker-server.test.mjs
+tests/workday-sidebar.test.mjs
 
 # --- deep layer (scan Phase 1c, added 2026-11-07) ---
 deep/run_deep.py

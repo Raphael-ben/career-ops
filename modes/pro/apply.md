@@ -26,15 +26,21 @@ If it exits 1 (no CV `.tex`, or a company name the bank cannot match), stop and 
 
 ## Step 1 — Walk the candidate through the form
 
-Tell the candidate:
+The panel is the Workday filler extension (v2.2.7; the panel header shows the loaded version). Tell the candidate:
 
-1. One-time setup: open `brave://extensions`, turn on Developer mode, remove the old "Claude Apply Assistant", and Load unpacked from `career-ops/extension/`.
-2. Open the Workday step in Brave and open the Career-ops panel.
-3. Pick the package folder in the panel. If the folder picker misbehaves, use "Or pick files" and select the package files instead.
-4. Press "Fill this step". The panel fills what it can and reports what it left: type those fields yourself.
-5. When the report lists unmatched options (Degree, Field of Study, Skills), press "Copy for Claude" and paste the clipboard text into this chat. Claude replies with one option per field, verbatim, or "none"; select it on the page yourself. It only picks from the page's own options; it never writes answers.
-6. Check the page, then press Save and Continue yourself.
-7. Repeat on the My Experience step (work and education blocks are filled from `apply.json`).
+1. One-time setup: open `brave://extensions`, turn on Developer mode, remove the old "Claude Apply Assistant", and Load unpacked from `career-ops/extension/`. After an update, press reload on the extension and reopen the panel.
+2. Optional, for options the rules cannot match (skills, schools, language levels): start the Haiku picker in a terminal, `node career-ops/extension/picker-server.mjs`, and leave it running (it uses the candidate's Claude subscription through the Claude Code CLI; local only, 127.0.0.1:8765). The panel shows "Haiku picker: on/off".
+3. Open the Workday step in Brave and open the Career-ops panel.
+4. Pick the **job folder itself** (`output/<Company>/<YYYYMMDD_Company_Role>/`), never the company folder. After regenerating `apply.json`, pick the folder again: the panel keeps what it read and refuses old data (Fill stays disabled with "Old data loaded"). The line under Fill shows the loaded folder and generation time.
+5. Optional: tick "Check only" and press Fill to see what the filler would do, with no clicks and no typing. Untick it for the real fill.
+6. Press "Fill this step". The panel fills what it can and reports what it left: type those fields yourself.
+7. When the report lists unmatched options (Degree, Field of Study, Skills), press "Copy for Claude" and paste the clipboard text into this chat. Claude replies with one option per field, verbatim, or "none"; select it on the page yourself. It only picks from the page's own options; it never writes answers.
+8. Check the page, then press Save and Continue yourself.
+9. Repeat on the My Experience step (work, education and language blocks are filled from `apply.json`).
+
+If the panel says "Trusted input blocked by <extension>" (e.g. Proton Pass: its frame stops the browser from attaching the filler), set that extension's Site access to "On click" in `brave://extensions`, reload the Workday tab and press Fill again.
+
+Each fill writes diagnostics to `~/Downloads/career-ops/`: `workday-fill-diagnostics.json` (latest) plus timestamped copies `workday-fill-diagnostics-YYYYMMDD-HHMMSS.json` (UTC; the newest 20 are kept). Paste them here when something did not fill.
 
 Other steps and non-Workday forms are typed by hand. Never click Submit for the candidate.
 

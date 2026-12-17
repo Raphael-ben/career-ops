@@ -72,7 +72,10 @@
           "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
           "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
           "notes": { "type": "string" },
-          "keywords": { "type": "array", "items": { "type": "string" } }
+          "keywords": { "type": "array", "items": { "type": "string" } },
+          "aliases": { "type": "array", "items": { "type": "string" }, "description": "Other names of the same institution (other languages, spellings, official names, acronyms): extra queries for application-form school catalogues." },
+          "successors": { "type": "array", "items": { "type": "string" }, "description": "Names of successor/merged institutions: picked in a school catalogue only when no alias or original name is listed, and reported as such." },
+          "do_not_confuse": { "type": "array", "items": { "type": "string" }, "description": "Look-alike institutions that must never be picked for this one." }
         }
       }
     },

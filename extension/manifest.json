@@ -1,12 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Career-ops Workday Filler",
-  "version": "2.0.0",
+  "version": "2.2.7",
   "description": "Fill Workday application steps from a career-ops apply.json package",
-  "permissions": ["sidePanel", "scripting", "tabs"],
+  "permissions": [
+    "sidePanel",
+    "scripting",
+    "tabs",
+    "debugger",
+    "downloads"
+  ],
   "host_permissions": [
     "https://*.myworkdayjobs.com/*",
-    "https://*.myworkdaysite.com/*"
+    "https://*.myworkdaysite.com/*",
+    "http://127.0.0.1:8765/*"
   ],
   "background": {
     "service_worker": "background.js"
