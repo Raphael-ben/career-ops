@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import * as yaml from 'js-yaml';
+import { loadYaml } from '../lib/yaml-document.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? (process.argv[i + 1] ?? (console.error(`make-zurich-pack: ${k} needs a value`), process.exit(2))) : d; };
 const portals = arg('--portals', 'portals.yml');
@@ -42,7 +43,7 @@ function genericize(q, keepFirst = false) { // keepFirst: tracked_companies scan
   }
   return out.join(' ');
 }
-const src = yaml.load(readFileSync(portals, 'utf8'));
+const src = loadYaml(readFileSync(portals, 'utf8'));
 // Once roles are a placeholder, variants of one board differ only in location/seniority noise:
 // keep the first query per site (or one for the open web), enabled if any variant was.
 const site = (q) => (q.match(/site:(\S+)/) || [, 'web'])[1];
