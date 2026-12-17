@@ -25,7 +25,7 @@ const TEX = String.raw`%%   \begin{experience}{date}{title}{org}{location}{url}
   \pair{Skiing}{Cycling}
 \end{sidebarBlock}
 \begin{experience}{Nov.~'22 -- May~'26}%
-                  {Senior Associate -- Deals}%
+                  {Senior Analyst -- Strategy}%
                   {Muster Advisory}%
                   {Zürich, Switzerland}%
                   {https://example.com}
@@ -35,21 +35,21 @@ const TEX = String.raw`%%   \begin{experience}{date}{title}{org}{location}{url}
 \begin{experience}{Aug.~'17 -- June~'20}%
                   {Project Manager -- Tests}%
                   {Acme SA}%
-                  {Biel/Bienne, Switzerland}%
+                  {Bern, Switzerland}%
                   {https://example.com}
   \item Built a tool \& rolled it out
 \end{experience}
 \begin{experience}{Mar.~'15 -- July~'17}%
                   {Engineer -- Methods}%
                   {Acme SA}%
-                  {Biel/Bienne, Switzerland}%
+                  {Bern, Switzerland}%
                   {https://example.com}
   \item Saved 1000s of hours
 \end{experience}
 \begin{education}{Aug.~'20 -- Aug.~'21}%
                  {Master of Business Administration (MBA)}%
-                 {HSG -- University of St.~Gallen}%
-                 {St.~Gallen, Switzerland}%
+                 {NBU -- University of St.~Aldwick}%
+                 {St.~Aldwick, Switzerland}%
                  {https://example.com}
   \item Ranked \#6
 \end{education}
@@ -70,7 +70,7 @@ const BANK = {
     { company: 'Acme SA', start: '2015-03', end: '2017-07', end_status: 'completed' },
   ],
   education: [
-    { institution: 'University of St. Gallen (HSG)', degree: 'Master of Business Administration (MBA)', start: '2020-08', end: '2021-08', field_of_study: 'Business Administration' },
+    { institution: 'University of St. Aldwick (NBU)', degree: 'Master of Business Administration (MBA)', start: '2020-08', end: '2021-08', field_of_study: 'Business Administration' },
     { institution: 'Example Institute of Mechanics', degree: 'Master of Mechanical Engineering', start: '2011-09', end: '2015-09', field_of_study: 'Mechanical Engineering' },
   ],
 };
@@ -79,7 +79,7 @@ const build = (o = {}) => buildApplyData({ tex: TEX, bank: BANK, classification:
 
 test('stripLatex cases', () => {
   for (const [i, o] of [
-    ['A -- B', 'A - B'], ['St.~Gallen', 'St. Gallen'], ['R\\&D', 'R&D'], ['\\#6', '#6'],
+    ['A -- B', 'A - B'], ['St.~Aldwick', 'St. Aldwick'], ['R\\&D', 'R&D'], ['\\#6', '#6'],
     ['20\\%', '20%'], ["\\'Ecole", 'École'], ["\\'{e}t\\'e", 'été'],
     ['\\textbf{bold} x', 'bold x'], ['{grouped}', 'grouped'], ['  a   b ', 'a b'],
   ]) assert.equal(stripLatex(i), o);
@@ -97,7 +97,7 @@ test('parseCv reads sidebar skills in order, skipping languages and interests', 
 });
 
 test('buildApplyData work block', () => {
-  assert.deepEqual(build().work[0], { title: 'Senior Associate - Deals', company: 'Muster Advisory', location: 'Zürich, Switzerland', startMonth: 11, startYear: 2022, endMonth: 5, endYear: 2026, current: false, description: 'Ran 10+ workstreams across three teams\nCut cost by CHF 1-5M (20%)' });
+  assert.deepEqual(build().work[0], { title: 'Senior Analyst - Strategy', company: 'Muster Advisory', location: 'Zürich, Switzerland', startMonth: 11, startYear: 2022, endMonth: 5, endYear: 2026, current: false, description: 'Ran 10+ workstreams across three teams\nCut cost by CHF 1-5M (20%)' });
 });
 
 test('two blocks of one company resolve by start year', () => {
@@ -124,7 +124,7 @@ test('isCurrent treats YYYY-MM end as end of month and null end as open', () => 
 
 test('education from CV school and bank years', () => {
   const { education } = build();
-  assert.deepEqual(education[0], { school: 'HSG - University of St. Gallen', institution: 'University of St. Gallen (HSG)', location: null, aliases: [], successors: [], doNotConfuse: [], degreeCode: 'MBA', degreeText: 'Master of Business Administration (MBA)', fieldOfStudy: 'Business Administration', startYear: 2020, endYear: 2021 });
+  assert.deepEqual(education[0], { school: 'NBU - University of St. Aldwick', institution: 'University of St. Aldwick (NBU)', location: null, aliases: [], successors: [], doNotConfuse: [], degreeCode: 'MBA', degreeText: 'Master of Business Administration (MBA)', fieldOfStudy: 'Business Administration', startYear: 2020, endYear: 2021 });
   assert.equal(education[1].degreeCode, 'MS');
   assert.equal(education[1].school, 'Example Institute');
 });
@@ -169,7 +169,7 @@ test('files and job', () => {
 });
 
 test('unknown employer throws', () => {
-  const tex = TEX.replace("Aug.~'17 -- June~'20", "Jan.~'19").replace(/\{Acme SA\}(?=%\n\s*\{Biel\/Bienne, Switzerland\}%\n\s*\{https:\/\/example.com\}\n  \\item Built)/, '{Ghost Corp}');
+  const tex = TEX.replace("Aug.~'17 -- June~'20", "Jan.~'19").replace(/\{Acme SA\}(?=%\n\s*\{Bern, Switzerland\}%\n\s*\{https:\/\/example.com\}\n  \\item Built)/, '{Ghost Corp}');
   assert.throws(() => build({ tex }), /No bank entry for "Ghost Corp" starting 2019/);
 });
 

@@ -28,16 +28,16 @@ test('keys', () => {
   assert.equal(W.eduKey('', undefined), '');
 });
 
-test('pairBlocks: by content (company + title), not by start year; Rolex twice is told apart by title', () => {
+test('pairBlocks: by content (company + title), not by start year; Exemplar twice is told apart by title', () => {
   const want = [
-    { name: 'PwC Switzerland', sub: 'Senior Associate - Deals Strategy', y: 2022 },
-    { name: 'Rolex SA', sub: 'Project Manager - Production Tests Organization', y: 2017 },
-    { name: 'Rolex SA', sub: 'Project Manager - Control Methods Department', y: 2015 },
+    { name: 'Muster Advisory', sub: 'Senior Analyst - Strategy', y: 2022 },
+    { name: 'Exemplar SA', sub: 'Project Manager - Assembly Line', y: 2017 },
+    { name: 'Exemplar SA', sub: 'Project Manager - Quality Lab', y: 2015 },
   ];
   const page = [
-    { n: 9, name: 'rolex sa', sub: 'Project Manager - Control Methods Department ', y: '' }, // date never committed
-    { n: 12, name: 'PwC Switzerland', sub: 'Senior Associate - Deals Strategy', y: 2021 },  // wrong year
-    { n: 30, name: 'Rolex SA', sub: 'Project Manager - Production Tests Organization', y: 2017 },
+    { n: 9, name: 'exemplar sa', sub: 'Project Manager - Quality Lab ', y: '' }, // date never committed
+    { n: 12, name: 'Muster Advisory', sub: 'Senior Analyst - Strategy', y: 2021 },  // wrong year
+    { n: 30, name: 'Exemplar SA', sub: 'Project Manager - Assembly Line', y: 2017 },
   ];
   const r = W.pairBlocks(page, want);
   assert.deepEqual(r.pairs.sort((a, b) => a.wanted - b.wanted), [{ n: 12, wanted: 0 }, { n: 30, wanted: 1 }, { n: 9, wanted: 2 }]);
@@ -51,53 +51,53 @@ test('pairBlocks: an empty block is reused before Add; Add only when the page ha
 });
 
 test('pairBlocks: surplus on the page -> nothing added, duplicates listed (live Roche: 8 blocks for 5 jobs)', () => {
-  const want = [{ name: 'PwC', sub: 'SA', y: 2022 }, { name: 'Rolex SA', sub: 'PM', y: 2017 }];
+  const want = [{ name: 'Muster', sub: 'SA', y: 2022 }, { name: 'Exemplar SA', sub: 'PM', y: 2017 }];
   const page = [
-    { n: 1, name: 'PwC', sub: 'SA', y: 2022 }, { n: 2, name: 'PwC', sub: 'SA', y: 2022 },
-    { n: 3, name: 'Serpentine', sub: 'Scout', y: 2021 },
+    { n: 1, name: 'Muster', sub: 'SA', y: 2022 }, { n: 2, name: 'Muster', sub: 'SA', y: 2022 },
+    { n: 3, name: 'Northwind', sub: 'Scout', y: 2021 },
   ];
   const r = W.pairBlocks(page, want);
   assert.deepEqual(r.pairs, [{ n: 1, wanted: 0 }]);
-  assert.deepEqual([r.toAdd, r.unpaired, r.surplus], [[], [1], [2, 3]]); // Rolex not added: the page already has 3 blocks
+  assert.deepEqual([r.toAdd, r.unpaired, r.surplus], [[], [1], [2, 3]]); // Exemplar not added: the page already has 3 blocks
 });
 
-test('schoolQueries: place word first only when the name contains it (HSG: "Gallen", measured); acronyms exact; max 4', () => {
-  assert.deepEqual(W.schoolQueries('HSG - University of St. Gallen', 'University of St. Gallen (HSG)', 'St. Gallen, Switzerland'), [
-    { q: 'Gallen', rule: false }, { q: 'HSG', rule: 'exact' }, { q: 'HSG - University of St. Gallen', rule: true }, { q: 'University of St. Gallen (HSG)', rule: true },
+test('schoolQueries: place word first only when the name contains it (NBU: "Aldwick", measured); acronyms exact; max 4', () => {
+  assert.deepEqual(W.schoolQueries('NBU - University of St. Aldwick', 'University of St. Aldwick (NBU)', 'St. Aldwick, Switzerland'), [
+    { q: 'Aldwick', rule: false }, { q: 'NBU', rule: 'exact' }, { q: 'NBU - University of St. Aldwick', rule: true }, { q: 'University of St. Aldwick (NBU)', rule: true },
   ]);
-  assert.equal(W.schoolQueries('HSG - University of St. Gallen')[0].q, 'Gallen'); // also without bank data
-  assert.deepEqual(W.schoolQueries('IFMA (now SIGMA)', 'IFMA (now SIGMA) — French Institute for Advanced Mechanics', 'Clermont-Ferrand, France').map((q) => q.q),
-    ['IFMA', 'SIGMA', 'Mechanics', 'Clermont']); // "Clermont" is not in the name: broad, last
+  assert.equal(W.schoolQueries('NBU - University of St. Aldwick')[0].q, 'Aldwick'); // also without bank data
+  assert.deepEqual(W.schoolQueries('IMTA (now NOVA)', 'IMTA (now NOVA) — French Institute for Fictive Mechanics', 'Brevont-Lac, France').map((q) => q.q),
+    ['IMTA', 'NOVA', 'Mechanics', 'Brevont']); // "Brevont" is not in the name: broad, last
 });
 
-test('pickSchool: an acronym query accepts only the exact acronym ("IFAM" is not "IFMA"); single words never pick by rule', () => {
-  assert.equal(W.pickSchool(['IFAM', 'IFMA Group'], 'IFMA (now SIGMA)', { q: 'IFMA', rule: 'exact' }), null);
-  assert.equal(W.pickSchool(['IFAM', 'IFMA'], 'IFMA (now SIGMA)', { q: 'IFMA', rule: 'exact' }), 'IFMA');
-  assert.equal(W.pickSchool(['Universität Saint Gallen'], 'HSG - University of St. Gallen', { q: 'Gallen', rule: false }), null);
+test('pickSchool: an acronym query accepts only the exact acronym ("ITMA" is not "IMTA"); single words never pick by rule', () => {
+  assert.equal(W.pickSchool(['ITMA', 'IMTA Group'], 'IMTA (now NOVA)', { q: 'IMTA', rule: 'exact' }), null);
+  assert.equal(W.pickSchool(['ITMA', 'IMTA'], 'IMTA (now NOVA)', { q: 'IMTA', rule: 'exact' }), 'IMTA');
+  assert.equal(W.pickSchool(['Universität Saint Aldwick'], 'NBU - University of St. Aldwick', { q: 'Aldwick', rule: false }), null);
 });
 
-test('schoolQueries with aliases (coordinator order for IFMA): IFMA, SIGMA, Mécanique, Mecanique, ..., Clermont last; max 6', () => {
-  const q = W.schoolQueries('IFMA (now SIGMA)', 'IFMA (now SIGMA) — French Institute for Advanced Mechanics', 'Clermont-Ferrand, France',
-    ['Placeholder Institut Français de Mécanique Avancée', 'Placeholder Institut Francais de Mecanique Avancee', 'IFMA']);
-  assert.deepEqual(q.map((x) => x.q), ['IFMA', 'SIGMA', 'Placeholder', 'Clermont', 'Placeholder Institut Français de Mécanique Avancée', 'Placeholder Institut Francais de Mecanique Avancee']);
-  const real = W.schoolQueries('IFMA (now SIGMA)', 'x', 'Clermont-Ferrand, France', ['Institut Français de Mécanique Avancée', 'Institut Francais de Mecanique Avancee', 'French Institute for Advanced Mechanics', 'IFMA']);
-  assert.deepEqual(real.map((x) => x.q), ['IFMA', 'SIGMA', 'Mécanique', 'Mecanique', 'Mechanics', 'Clermont']);
+test('schoolQueries with aliases (coordinator order for IMTA): IMTA, NOVA, Mécanique, Mecanique, ..., Brevont last; max 6', () => {
+  const q = W.schoolQueries('IMTA (now NOVA)', 'IMTA (now NOVA) — French Institute for Fictive Mechanics', 'Brevont-Lac, France',
+    ['Placeholder Institut Français de Mécanique Fictive', 'Placeholder Institut Francais de Mecanique Fictive', 'IMTA']);
+  assert.deepEqual(q.map((x) => x.q), ['IMTA', 'NOVA', 'Placeholder', 'Brevont', 'Placeholder Institut Français de Mécanique Fictive', 'Placeholder Institut Francais de Mecanique Fictive']);
+  const real = W.schoolQueries('IMTA (now NOVA)', 'x', 'Brevont-Lac, France', ['Institut Français de Mécanique Fictive', 'Institut Francais de Mecanique Fictive', 'French Institute for Fictive Mechanics', 'IMTA']);
+  assert.deepEqual(real.map((x) => x.q), ['IMTA', 'NOVA', 'Mécanique', 'Mecanique', 'Mechanics', 'Brevont']);
   assert.ok(real.every((x) => !/^(institut|university|of|st\.?|saint|français)$/i.test(x.q)));
-  assert.equal(W.schoolQueries('HSG - University of St. Gallen').length, 3); // no aliases: still max 4
+  assert.equal(W.schoolQueries('NBU - University of St. Aldwick').length, 3); // no aliases: still max 4
 });
 
 test('pickSchool: do_not_confuse is never picked, even by an exact query', () => {
-  assert.equal(W.pickSchool(['IFAM'], 'IFMA (now SIGMA)', { q: 'IFAM', rule: 'exact' }, ['IFAM']), null);
-  assert.equal(W.pickSchool(['Placeholder Successor'], 'IFMA', { q: 'Mécanique', rule: false }, ['Placeholder Successor']), null); // successors held back
-  assert.equal(W.pickSchool(['Institut Français de Mécanique Avancée'], 'IFMA', { q: 'Mécanique', rule: false }, [], ['Institut Français de Mécanique Avancée']), 'Institut Français de Mécanique Avancée');
+  assert.equal(W.pickSchool(['ITMA'], 'IMTA (now NOVA)', { q: 'ITMA', rule: 'exact' }, ['ITMA']), null);
+  assert.equal(W.pickSchool(['Placeholder Successor'], 'IMTA', { q: 'Mécanique', rule: false }, ['Placeholder Successor']), null); // successors held back
+  assert.equal(W.pickSchool(['Institut Français de Mécanique Fictive'], 'IMTA', { q: 'Mécanique', rule: false }, [], ['Institut Français de Mécanique Fictive']), 'Institut Français de Mécanique Fictive');
 });
 
 test('pairBlocks: of several copies of a job, the one whose dates match wins; education pairs by year when the school is empty', () => {
-  const want = [{ name: 'PwC', sub: 'SA', y: 2022 }];
-  const r = W.pairBlocks([{ n: 8, name: 'PwC', sub: 'SA', y: 2011 }, { n: 1522, name: 'PwC', sub: 'SA', y: 2022 }], want);
+  const want = [{ name: 'Muster', sub: 'SA', y: 2022 }];
+  const r = W.pairBlocks([{ n: 8, name: 'Muster', sub: 'SA', y: 2011 }, { n: 1522, name: 'Muster', sub: 'SA', y: 2022 }], want);
   assert.deepEqual([r.pairs, r.surplus], [[{ n: 1522, wanted: 0 }], [8]]);
   const edu = W.pairBlocks([{ n: 93, name: '', sub: '', y: 2020 }, { n: 102, name: '', sub: '', y: 2011 }],
-    [{ name: 'HSG', sub: '', y: 2020 }, { name: 'IFMA', sub: '', y: 2011 }]);
+    [{ name: 'NBU', sub: '', y: 2020 }, { name: 'IMTA', sub: '', y: 2011 }]);
   assert.deepEqual([edu.pairs, edu.unpaired], [[{ n: 93, wanted: 0 }, { n: 102, wanted: 1 }], []]); // live 19:58: both were unpaired
 });
 

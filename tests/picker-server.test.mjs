@@ -80,5 +80,5 @@ test('server: only this extension origin, POST /pick, CORS only for that origin'
 });
 
 test('extension id is Chromium\'s unpacked-id derivation (verified against the installed id 2026-12-16)', () => {
-  assert.equal(extensionIdFor('/Users/raphaelben/Claude-code/JOB-hunter/career-ops/extension'), 'gdpkgccbfaiiemifpchoiinejfoiebic');
+  assert.equal(extensionIdFor('/Users/example/career-ops/extension'), 'fmlkanllggbegccfhbmiegigjdjkjipc');
 });

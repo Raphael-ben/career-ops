@@ -90,12 +90,12 @@
     return { pairs, toAdd, unpaired, surplus };
   }
 
-  // School search queries, by rule from the profile data (measured on Roche 2026-12-16: "St. Gallen" and "HSG" find
-  // nothing, "Gallen" finds "Universität Saint Gallen": the catalogue writes "Saint", and acronyms are not indexed).
+  // School search queries, by rule from the profile data (measured on Roche 2026-12-16: "St. Aldwick" and "NBU" find
+  // nothing, "Aldwick" finds "Universität Saint Aldwick": the catalogue writes "Saint", and acronyms are not indexed).
   // Order: the place's distinctive word, the longest distinctive word of the names, the names as written, acronyms.
   // Generic words (University, Institute, of, St./Saint/Sankt, ...) are never a query alone. At most 4.
   // rule: true = the policy may match results against this query; 'exact' = only an exact (case-insensitive) equal
-  // option (acronyms: "IFMA" must never match "IFAM"); false = the query only finds rows (Haiku or the name decides).
+  // option (acronyms: "IMTA" must never match "ITMA"); false = the query only finds rows (Haiku or the name decides).
   const GENERIC = new Set(['university', 'universität', 'universite', 'université', 'universidad', 'of', 'the', 'and', 'for', 'de', 'des', 'du', 'la', 'le', 'et',
     'institute', 'institut', 'school', 'college', 'école', 'ecole', 'st', 'saint', 'sankt', 'ste', 'now', 'formerly', 'former', 'ex',
     'french', 'français', 'francais', 'française', 'swiss', 'german', 'national', 'higher', 'graduate', 'business', 'academy', 'faculty', 'center', 'centre']);
@@ -103,9 +103,9 @@
   const words = (t) => String(t || '').replace(/[()—–,/]/g, ' ').replace(/(\p{L})[.-](?=\p{L})/gu, '$1 ').split(/\s+/).map((w) => w.replace(/^[-.'"]+|[-.'"]+$/g, '')).filter(Boolean);
   const distinct = (w) => !isAcronym(w) && w.length >= 4 && !GENERIC.has(w.toLowerCase().replace(/\.$/, ''));
   // Optional bank data: aliases (same institution) give extra queries; successors are never queries here (they are
-  // a fallback, see fillSchool). Order: the place word first only when the name itself contains it (HSG: "Gallen",
+  // a fallback, see fillSchool). Order: the place word first only when the name itself contains it (NBU: "Aldwick",
   // measured), then acronyms (exact only), each alias's longest distinctive word, the place word if not used yet
-  // (broad: "Clermont"), then full aliases (exact) and the names as written. Max 4 (6 with aliases).
+  // (broad: "Brevont"), then full aliases (exact) and the names as written. Max 4 (6 with aliases).
   function schoolQueries(school, institution = '', location = '', aliases = []) {
     const out = [];
     const max = aliases.length ? 6 : 4;

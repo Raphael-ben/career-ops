@@ -318,8 +318,8 @@ test('already in the wanted state is reported OK with a reason, not as NOT fille
   field.add(new El({ 'data-automation-id': 'selectedItem' }, 'Business Administration/Management'));
   document.getElementById = () => input;
   const r = newReport('myExperience');
-  await guard(r, 'HSG: Field of Study', 'Business Administration', () => rulePrompt(r, 'HSG: Field of Study', 'Field of Study', 'education-1--fieldOfStudy', 'Business Administration', 'Business Administration'));
-  assert.deepEqual(r.ok, [{ field: 'HSG: Field of Study', why: 'already selected: "Business Administration/Management"' }]);
+  await guard(r, 'NBU: Field of Study', 'Business Administration', () => rulePrompt(r, 'NBU: Field of Study', 'Field of Study', 'education-1--fieldOfStudy', 'Business Administration', 'Business Administration'));
+  assert.deepEqual(r.ok, [{ field: 'NBU: Field of Study', why: 'already selected: "Business Administration/Management"' }]);
   assert.deepEqual([r.filled.length, r.skipped.length, sent.length], [0, 0, 0]);
   const t = traces.at(-1);
   assert.deepEqual([t.ok, t.reason], [true, 'already selected: "Business Administration/Management"']);
@@ -455,8 +455,8 @@ test('date: click on the MONTH display (not the group centre), focus checked, MM
   reset();
   const f = dateFixture('workExperience-7--startDate');
   const r = newReport('myExperience');
-  await guard(r, 'PwC: From', '11/2022', () => ruleDate(r, 'PwC: From', f.ids, 11, 2022));
-  assert.deepEqual(r.filled, ['PwC: From']);
+  await guard(r, 'Muster: From', '11/2022', () => ruleDate(r, 'Muster: From', f.ids, 11, 2022));
+  assert.deepEqual(r.filled, ['Muster: From']);
   assert.deepEqual(sent, [{ click: [110, 45] }, { keys: '112022' }, { key: 'Tab' }]);
   const stages = traces.at(-1).stages;
   assert.match(stages.find((x) => x.stage === 'click').target, /dateSectionMonth-display/); // the month box itself
@@ -470,7 +470,7 @@ test('date: focus lands on the year -> one retry, then the date fails and NOTHIN
   const f = dateFixture('workExperience-7--startDate');
   f.focusVia(() => f.yIn); // the bug seen live: the click focused the year segment
   const r = newReport('myExperience');
-  await guard(r, 'PwC: From', '11/2022', () => ruleDate(r, 'PwC: From', f.ids, 11, 2022));
+  await guard(r, 'Muster: From', '11/2022', () => ruleDate(r, 'Muster: From', f.ids, 11, 2022));
   assert.equal(sent.filter((c) => c.click).length, 2);
   assert.equal(sent.filter((c) => c.keys || c.key).length, 0);
   assert.match(r.skipped.at(-1).reason, /^focus went to .*Year-input.*not workExperience-7--startDate-dateSectionMonth-input: nothing typed$/);
@@ -495,8 +495,8 @@ test('date: education is year-only (firstYearAttended): click the year display, 
   reset();
   const f = dateFixture('education-12--firstYearAttended', false);
   const r = newReport('myExperience');
-  await guard(r, 'HSG: From', '2020', () => ruleDate(r, 'HSG: From', { year: f.ids.year }, null, 2020));
-  assert.deepEqual(r.filled, ['HSG: From']);
+  await guard(r, 'NBU: From', '2020', () => ruleDate(r, 'NBU: From', { year: f.ids.year }, null, 2020));
+  assert.deepEqual(r.filled, ['NBU: From']);
   assert.deepEqual(sent.filter((c) => !c.click), [{ keys: '2020' }, { key: 'Tab' }]);
   assert.match(traces.at(-1).stages.find((x) => x.stage === 'click').target, /dateSectionYear-display/);
   document.activeElement = null;
@@ -520,39 +520,39 @@ function schoolFixture(rowsFor) {
   onClick = () => { if (rows.includes(measured)) wrap.add(new El({ 'data-automation-id': 'selectedItem' }, measured.text)); };
   return { wrap, input, queries };
 }
-const HSG = { school: 'HSG - University of St. Gallen', institution: 'University of St. Gallen (HSG)', location: 'St. Gallen, Switzerland' };
+const NBU = { school: 'NBU - University of St. Aldwick', institution: 'University of St. Aldwick (NBU)', location: 'St. Aldwick, Switzerland' };
 
-test('school: id "--school", first query "Gallen", Haiku kind "school" with context picks the university, not the FH/PH', async () => {
+test('school: id "--school", first query "Aldwick", Haiku kind "school" with context picks the university, not the FH/PH', async () => {
   reset();
   setPicker(true);
-  const f = schoolFixture((q) => (q === 'Gallen' ? ['Saint Gallen Hochschule für Angewandte Wissenschaften', 'Universität Saint Gallen', 'Pedagogische Hochschulen des Kantons Saint Gallen'] : null));
+  const f = schoolFixture((q) => (q === 'Aldwick' ? ['Saint Aldwick Hochschule für Angewandte Wissenschaften', 'Universität Saint Aldwick', 'Pedagogische Hochschulen des Kantons Saint Aldwick'] : null));
   pickReply = (p) => ({ choice: p.options.find((o) => o.startsWith('Universität')) || null });
   const r = newReport('myExperience');
-  await guard(r, 'HSG: School', HSG.school, () => fillSchool(r, 'HSG: School', 12, HSG));
-  assert.deepEqual(f.queries, ['Gallen']);
-  assert.deepEqual(picks.map((p) => [p.kind, p.context]), [['school', 'University of St. Gallen (HSG); St. Gallen, Switzerland']]);
-  assert.deepEqual(r.filled, ['HSG: School: picked by Haiku: Universität Saint Gallen (wanted HSG - University of St. Gallen) · final value "Universität Saint Gallen"']);
-  assert.equal(Object.values(r.choices)[0], 'Universität Saint Gallen');
+  await guard(r, 'NBU: School', NBU.school, () => fillSchool(r, 'NBU: School', 12, NBU));
+  assert.deepEqual(f.queries, ['Aldwick']);
+  assert.deepEqual(picks.map((p) => [p.kind, p.context]), [['school', 'University of St. Aldwick (NBU); St. Aldwick, Switzerland']]);
+  assert.deepEqual(r.filled, ['NBU: School: picked by Haiku: Universität Saint Aldwick (wanted NBU - University of St. Aldwick) · final value "Universität Saint Aldwick"']);
+  assert.equal(Object.values(r.choices)[0], 'Universität Saint Aldwick');
   assert.equal(traces.at(-1).stages.find((x) => x.stage === 'school control').kind, 'prompt');
   root.kids.length = 0;
 });
 
 test('school: nothing matches -> "Not Available" only when the page tells you to type it', async () => {
   reset();
-  const IFMA = { school: 'IFMA (now SIGMA)', institution: 'IFMA (now SIGMA) — French Institute for Advanced Mechanics', location: 'Clermont-Ferrand, France' };
-  let f = schoolFixture((q) => (q === 'IFMA' ? ['IFAM'] : q === 'Not Available' ? ['Not Available'] : null));
+  const IMTA = { school: 'IMTA (now NOVA)', institution: 'IMTA (now NOVA) — French Institute for Fictive Mechanics', location: 'Brevont-Lac, France' };
+  let f = schoolFixture((q) => (q === 'IMTA' ? ['ITMA'] : q === 'Not Available' ? ['Not Available'] : null));
   const r = newReport('myExperience');
-  await guard(r, 'IFMA: School', IFMA.school, () => fillSchool(r, 'IFMA: School', 12, IFMA));
-  assert.deepEqual(f.queries, ['IFMA', 'SIGMA', 'Mechanics', 'Clermont']); // "IFAM" never accepted for "IFMA"
+  await guard(r, 'IMTA: School', IMTA.school, () => fillSchool(r, 'IMTA: School', 12, IMTA));
+  assert.deepEqual(f.queries, ['IMTA', 'NOVA', 'Mechanics', 'Brevont']); // "ITMA" never accepted for "IMTA"
   assert.equal(r.filled.length, 0);
-  assert.equal(r.unmatchedOptions[0].stage, 'no school matched (tried "IFMA" (1 rows), "SIGMA" (0 rows), "Mechanics" (0 rows), "Clermont" (0 rows))');
+  assert.equal(r.unmatchedOptions[0].stage, 'no school matched (tried "IMTA" (1 rows), "NOVA" (0 rows), "Mechanics" (0 rows), "Brevont" (0 rows))');
   root.kids.length = 0;
   document.body.text = 'To find your school, start typing the school name and press enter. If you do not find your school, please type "Not Available" in the field.';
   f = schoolFixture((q) => (q === 'Not Available' ? ['Not Available'] : null));
   const r2 = newReport('myExperience');
-  await guard(r2, 'IFMA: School', IFMA.school, () => fillSchool(r2, 'IFMA: School', 12, IFMA));
+  await guard(r2, 'IMTA: School', IMTA.school, () => fillSchool(r2, 'IMTA: School', 12, IMTA));
   assert.equal(f.queries.at(-1), 'Not Available');
-  assert.match(r2.filled[0], /^IFMA: School: school not in catalogue: selected "Not Available" \(tried /);
+  assert.match(r2.filled[0], /^IMTA: School: school not in catalogue: selected "Not Available" \(tried /);
   document.body.text = '';
   root.kids.length = 0;
 });
@@ -560,33 +560,33 @@ test('school: nothing matches -> "Not Available" only when the page tells you to
 test('school: successors only when no alias/original appears; do_not_confuse never offered; reported as successor', async () => {
   reset();
   setPicker(true);
-  const E = { school: 'IFMA (now SIGMA)', institution: 'x', location: 'Clermont-Ferrand, France',
-    aliases: ['Placeholder Alias Mécanique'], successors: ['Placeholder Successor'], doNotConfuse: ['IFAM'] };
-  const f = schoolFixture((q) => (q === 'Clermont' ? ['IFAM', 'Clermont Business School', 'Placeholder Successor'] : null));
+  const E = { school: 'IMTA (now NOVA)', institution: 'x', location: 'Brevont-Lac, France',
+    aliases: ['Placeholder Alias Mécanique'], successors: ['Placeholder Successor'], doNotConfuse: ['ITMA'] };
+  const f = schoolFixture((q) => (q === 'Brevont' ? ['ITMA', 'Brevont Business School', 'Placeholder Successor'] : null));
   pickReply = () => ({ choice: null });
   const r = newReport('myExperience');
-  await guard(r, 'IFMA: School', E.school, () => fillSchool(r, 'IFMA: School', 12, E));
-  assert.deepEqual(picks.map((p) => p.options), [['Clermont Business School']]); // IFAM and the successor held back
-  assert.match(picks[0].context, /aliases \(same institution\): Placeholder Alias Mécanique; successors \(not offered here\): Placeholder Successor; do not confuse with: IFAM/);
-  assert.equal(f.queries.at(-1), 'Clermont'); // the successor was met under "Clermont": searched again there
-  assert.deepEqual(r.filled, ['IFMA: School: picked successor name: Placeholder Successor (query "Clermont") · final value "Placeholder Successor"']);
+  await guard(r, 'IMTA: School', E.school, () => fillSchool(r, 'IMTA: School', 12, E));
+  assert.deepEqual(picks.map((p) => p.options), [['Brevont Business School']]); // ITMA and the successor held back
+  assert.match(picks[0].context, /aliases \(same institution\): Placeholder Alias Mécanique; successors \(not offered here\): Placeholder Successor; do not confuse with: ITMA/);
+  assert.equal(f.queries.at(-1), 'Brevont'); // the successor was met under "Brevont": searched again there
+  assert.deepEqual(r.filled, ['IMTA: School: picked successor name: Placeholder Successor (query "Brevont") · final value "Placeholder Successor"']);
   root.kids.length = 0;
 });
 
 test('school: our earlier "Not Available" is removed and searched again when the profile now has other names', async () => {
   reset();
-  const E = { school: 'IFMA (now SIGMA)', institution: 'x', location: 'Clermont-Ferrand, France', aliases: ['Institut Français de Mécanique Avancée'], successors: [], doNotConfuse: [] };
-  const f = schoolFixture((q) => (q === 'Mécanique' ? ['Institut Français de Mécanique Avancée', 'Arts et Métiers'] : null));
+  const E = { school: 'IMTA (now NOVA)', institution: 'x', location: 'Brevont-Lac, France', aliases: ['Institut Français de Mécanique Fictive'], successors: [], doNotConfuse: [] };
+  const f = schoolFixture((q) => (q === 'Mécanique' ? ['Institut Français de Mécanique Fictive', 'Arts et Métiers'] : null));
   const pill = f.wrap.add(new El({ 'data-automation-id': 'selectedItem' }, 'Not Available'));
   const x = pill.add(new El({ 'data-automation-id': 'DELETE_charm' }));
   const before = onClick;
   onClick = () => { if (measured === x) f.wrap.kids = f.wrap.kids.filter((k) => k !== pill); before(); };
   const r = newReport('myExperience');
-  await guard(r, 'IFMA: School', E.school, () => fillSchool(r, 'IFMA: School', 12, E));
+  await guard(r, 'IMTA: School', E.school, () => fillSchool(r, 'IMTA: School', 12, E));
   assert.equal(sent[0].click && measured !== null, true);
-  assert.deepEqual(f.queries, ['IFMA', 'SIGMA', 'Mécanique']);
-  assert.deepEqual(r.filled, ['IFMA: School · final value "Institut Français de Mécanique Avancée"']); // the alias row, by rule
-  assert.ok(f.wrap.kids.some((k) => k.text === 'Institut Français de Mécanique Avancée') && !f.wrap.kids.includes(pill));
+  assert.deepEqual(f.queries, ['IMTA', 'NOVA', 'Mécanique']);
+  assert.deepEqual(r.filled, ['IMTA: School · final value "Institut Français de Mécanique Fictive"']); // the alias row, by rule
+  assert.ok(f.wrap.kids.some((k) => k.text === 'Institut Français de Mécanique Fictive') && !f.wrap.kids.includes(pill));
   root.kids.length = 0;
 });
 
@@ -609,9 +609,9 @@ test('school: the query loop stops at its time budget and says so; a "No Items."
   const f = schoolFixture(() => null);
   const r = newReport('myExperience');
   const t0 = Date.now();
-  await guard(r, 'IFMA: School', 'x', () => fillSchool(r, 'IFMA: School', 12, { school: 'IFMA (now SIGMA)', institution: 'x', location: 'Clermont-Ferrand, France' }));
+  await guard(r, 'IMTA: School', 'x', () => fillSchool(r, 'IMTA: School', 12, { school: 'IMTA (now NOVA)', institution: 'x', location: 'Brevont-Lac, France' }));
   T.schoolBudget = keep;
-  assert.deepEqual(f.queries, ['IFMA']);
+  assert.deepEqual(f.queries, ['IMTA']);
   assert.match(r.unmatchedOptions[0].stage, /\(time budget reached\)/);
   assert.ok(traces.at(-1).stages.some((x) => x.stage === 'budget reached'));
   assert.ok(Date.now() - t0 < 6000, `took ${Date.now() - t0} ms`);
@@ -624,7 +624,7 @@ test('school absent: "not asked" carries every selector tried', async () => {
   reset();
   document.getElementById = () => null;
   const r = newReport('myExperience');
-  await guard(r, 'IFMA: School', 'IFMA (now SIGMA)', () => fillSchool(r, 'IFMA: School', 33, { school: 'IFMA (now SIGMA)' }));
+  await guard(r, 'IMTA: School', 'IMTA (now NOVA)', () => fillSchool(r, 'IMTA: School', 33, { school: 'IMTA (now NOVA)' }));
   const t = traces.at(-1);
   assert.deepEqual([t.notAsked, t.stages[0].tried.length], [true, 4]);
 });
@@ -667,10 +667,10 @@ test('check only: rules plan instead of acting; click() and input() refuse; zero
   const all = [txt, f.mIn, f.mDisp, f.yIn, f.yDisp];
   document.getElementById = (id) => all.find((e) => e.id === id) || null;
   const r = newReport('myExperience');
-  await guard(r, 'PwC: Job Title', 'x', () => ruleText(r, 'PwC: Job Title', txt.id, 'Senior Associate'));
-  await guard(r, 'PwC: From', '11/2022', () => ruleDate(r, 'PwC: From', f.ids, 11, 2022));
-  await guard(r, 'HSG: School', 'x', () => { document.getElementById = () => null; return fillSchool(r, 'HSG: School', 12, HSG); });
-  assert.deepEqual(r.plan.map((p) => p.action), ['type "Senior Associate"', 'type 11/2022 (page has empty)']);
+  await guard(r, 'Muster: Job Title', 'x', () => ruleText(r, 'Muster: Job Title', txt.id, 'Senior Analyst'));
+  await guard(r, 'Muster: From', '11/2022', () => ruleDate(r, 'Muster: From', f.ids, 11, 2022));
+  await guard(r, 'NBU: School', 'x', () => { document.getElementById = () => null; return fillSchool(r, 'NBU: School', 12, NBU); });
+  assert.deepEqual(r.plan.map((p) => p.action), ['type "Senior Analyst"', 'type 11/2022 (page has empty)']);
   assert.deepEqual(sent, []);
   await assert.rejects(click(txt), /check-only/);
   assert.deepEqual(sent, []);
@@ -702,41 +702,41 @@ test('an open list that Escape does not close: neutral click outside it, then Ta
   root.kids.length = 0;
 });
 
-test('school: a chip Workday auto-selects on Enter ("IFMA" -> "IFAM Business School") is rejected, removed, and the final chip checked', async () => {
+test('school: a chip Workday auto-selects on Enter ("IMTA" -> "ITMA Business School") is rejected, removed, and the final chip checked', async () => {
   reset();
   setPicker(true);
-  const E = { school: 'IFMA (now SIGMA)', institution: 'x', location: 'Clermont-Ferrand, France', aliases: [], successors: [], doNotConfuse: ['IFAM'] };
+  const E = { school: 'IMTA (now NOVA)', institution: 'x', location: 'Brevont-Lac, France', aliases: [], successors: [], doNotConfuse: ['ITMA'] };
   const f = schoolFixture(() => null);
   const autoChip = (t) => { const c = f.wrap.add(new El({ 'data-automation-id': 'selectedItem' }, t)); c.add(new El({ 'data-automation-id': 'DELETE_charm' })); return c; };
   const base = reply;
   reply = (c) => {
-    if (c.key === 'Enter' && f.input.value === 'IFMA') { f.queries.push('IFMA'); autoChip('IFAM Business School'); return {}; }
-    if (c.key === 'Enter' && f.input.value === 'SIGMA') { f.queries.push('SIGMA'); autoChip('Hochschule Albstadt-Sigmaringen'); return {}; }
+    if (c.key === 'Enter' && f.input.value === 'IMTA') { f.queries.push('IMTA'); autoChip('ITMA Business School'); return {}; }
+    if (c.key === 'Enter' && f.input.value === 'NOVA') { f.queries.push('NOVA'); autoChip('Hochschule Albstadt-Sigmaringen'); return {}; }
     return base(c);
   };
   onClick = () => { if (measured?.attrs?.['data-automation-id'] === 'DELETE_charm') f.wrap.kids = f.wrap.kids.filter((k) => !k.kids.includes(measured)); };
   const r = newReport('myExperience');
-  await guard(r, 'IFMA: School', E.school, () => fillSchool(r, 'IFMA: School', 12, E));
+  await guard(r, 'IMTA: School', E.school, () => fillSchool(r, 'IMTA: School', 12, E));
   assert.deepEqual(picks, []); // acronym queries: rule only, Haiku never asked about the look-alike
   assert.equal(f.wrap.kids.filter((k) => k.attrs['data-automation-id'] === 'selectedItem').length, 0); // both removed
-  assert.match(r.unmatchedOptions[0].stage, /"IFMA" \(auto-selected "IFAM Business School": rejected, removed\), "SIGMA" \(auto-selected "Hochschule Albstadt-Sigmaringen": rejected, removed\)/);
+  assert.match(r.unmatchedOptions[0].stage, /"IMTA" \(auto-selected "ITMA Business School": rejected, removed\), "NOVA" \(auto-selected "Hochschule Albstadt-Sigmaringen": rejected, removed\)/);
   root.kids.length = 0;
 });
 
 test('school: the final chip is asserted: exactly one, equal to the choice, else reported', async () => {
   reset();
   setPicker(true);
-  const f = schoolFixture((q) => (q === 'Gallen' ? ['Universität Saint Gallen'] : null));
+  const f = schoolFixture((q) => (q === 'Aldwick' ? ['Universität Saint Aldwick'] : null));
   const stray = f.wrap.add(new El({ 'data-automation-id': 'selectedItem' }, 'Stray School')); void stray;
   // a stray chip is already there: the step reports "page has" and does not search
   const r0 = newReport('myExperience');
-  await guard(r0, 'HSG: School', 'x', () => fillSchool(r0, 'HSG: School', 12, HSG));
+  await guard(r0, 'NBU: School', 'x', () => fillSchool(r0, 'NBU: School', 12, NBU));
   assert.equal(r0.skipped.at(-1).reason, 'page has "Stray School"');
   f.wrap.kids = f.wrap.kids.filter((k) => k !== stray);
   // clean field: the alias row is picked by rule and the final value is reported
   const r = newReport('myExperience');
-  await guard(r, 'HSG: School', 'x', () => fillSchool(r, 'HSG: School', 12, { ...HSG, aliases: ['Universität Saint Gallen'] }));
-  assert.deepEqual(r.filled, ['HSG: School · final value "Universität Saint Gallen"']);
+  await guard(r, 'NBU: School', 'x', () => fillSchool(r, 'NBU: School', 12, { ...NBU, aliases: ['Universität Saint Aldwick'] }));
+  assert.deepEqual(r.filled, ['NBU: School · final value "Universität Saint Aldwick"']);
   root.kids.length = 0;
 });
 
@@ -762,12 +762,12 @@ test('buildDiagnostics keeps failures and every list/prompt field, strips the UR
     { field: 'Postal Code', filled: false, stages: [], snapshots: [] },
     { field: 'Skill: SQL', filled: true, kind: 'prompt', targetId: 'skills--skills', stages: [], snapshots: [] },
   ];
-  traces.push({ field: 'IFMA: Field of Study', filled: false, ok: true, reason: 'already selected: "Mechanical Engineering"', stages: [], snapshots: [] },
+  traces.push({ field: 'IMTA: Field of Study', filled: false, ok: true, reason: 'already selected: "Mechanical Engineering"', stages: [], snapshots: [] },
     { field: 'LinkedIn', filled: false, notAsked: true, reason: 'not asked on this form', stages: [], snapshots: [] });
   const d = W.buildDiagnostics({ version: '2.2.7', url: 'https://roche.wd3.myworkdayjobs.com/x/apply?token=abc#f', zoom: 1, traces, created: 'T', picker: { reachable: false, probeStatus: 403, probeError: null, calls: 0 } });
   assert.equal(d.url, 'https://roche.wd3.myworkdayjobs.com/x/apply');
   assert.deepEqual(d.fields.map((f) => f.field), ['Postal Code', 'Skill: SQL']);
-  assert.deepEqual(d.summary, ['filled: City', 'NOT filled: Postal Code', 'filled: Skill: SQL [prompt skills--skills]', 'OK: IFMA: Field of Study (already selected: "Mechanical Engineering")', 'not asked: LinkedIn (not asked on this form)']);
+  assert.deepEqual(d.summary, ['filled: City', 'NOT filled: Postal Code', 'filled: Skill: SQL [prompt skills--skills]', 'OK: IMTA: Field of Study (already selected: "Mechanical Engineering")', 'not asked: LinkedIn (not asked on this form)']);
   assert.equal(d.version, '2.2.7');
   assert.deepEqual(d.picker, { reachable: false, probeStatus: 403, probeError: null, calls: 0 });
   assert.equal(d.input, 'trusted (chrome.debugger)');

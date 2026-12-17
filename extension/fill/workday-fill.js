@@ -464,9 +464,9 @@
     if (!el0) return { ok: false, options: [], stage: 'not found' };
     if (chips(el0).some((c) => norm(c) === norm(exact))) return { ok: true, options: [], already: true };
     const hasChip = (t) => chips(el0).some((c) => norm(c) === norm(t));
-    // Excluded (do_not_confuse / held successors): equal, or an excluded acronym standing as a word ("IFAM Business School").
+    // Excluded (do_not_confuse / held successors): equal, or an excluded acronym standing as a word ("ITMA Business School").
     const isExcluded = (o) => exclude.some((x) => norm(x) === norm(o) || (/^[A-Z]{2,6}$/.test(x) && new RegExp(`\\b${x}\\b`).test(o)));
-    // Workday auto-selects a search's only result as a chip, with no list (live 2026-12-16: "IFMA" -> "IFAM Business
+    // Workday auto-selects a search's only result as a chip, with no list (live 2026-12-16: "IMTA" -> "ITMA Business
     // School"). Kept only if the rule / alias policy or Haiku accepts it; otherwise removed at once and checked gone.
     async function judgeChip(input, chip, q) {
       const excluded = isExcluded(chip) || (OTHER.test(chip) && !allowOther);
