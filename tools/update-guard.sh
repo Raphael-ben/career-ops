@@ -392,8 +392,22 @@ surface() {
     fi
     # pipeline.md row/section format scan_aggregate.py writes into
     { grep -oF -- '- [ ] ${url} | ${company} | ${title}' scan.mjs || true; } | head -1 | sed 's#^#pipeline row: #'
-    { grep -oE 'SECTION_LEVEL = [0-9]+' scan.mjs || true; } | head -1 | sed 's#^#pipeline #'
+    printf 'pipeline sections: %s\n' "$(pipeline_sections_probe)"
   } | sort -u
+}
+
+# Behavioural probe of upstream's pipeline.md reader (v2.0 moved the section
+# depth out of scan.mjs into lib/pipeline-md.mjs): which rows count as finished.
+# Expected: a `## Scan <date>` heading ends `## Processed` (its rows stay queued),
+# a `###` heading changes nothing.
+PIPELINE_SECTIONS_EXPECTED="pending=open processed=finished scan=open sub=open"
+pipeline_sections_probe() {
+  [ -f lib/pipeline-md.mjs ] || { echo "lib/pipeline-md.mjs missing"; return 0; }
+  node --input-type=module -e '
+    import {pipelineEntries} from "./lib/pipeline-md.mjs";
+    const t = "# Pipeline\n\n## Pending\n- [ ] https://a.example/1 | A | X\n\n## Processed\n- [ ] https://b.example/2 | B | Y\n\n## Scan 2026-01-01 (script layer)\n- [ ] https://c.example/3 | C | Z\n\n### sub\n- [ ] https://d.example/4 | D | W\n";
+    const n = ["pending", "processed", "scan", "sub"];
+    console.log(pipelineEntries(t).map((e, i) => n[i] + "=" + (e.finished ? "finished" : "open")).join(" "));' 2>&1 | tail -1
 }
 
 # HEURISTIC, grep-based, WARN only. Lists flags/keys the fork uses that the
@@ -440,8 +454,8 @@ drift_check() {
   # heading as a Processed section (it would release queued rows for re-scan).
   grep -qF -- '- [ ] ${url} | ${company} | ${title}' scan.mjs 2>/dev/null \
     || DRIFT_WARNS+=("scan.mjs no longer writes '- [ ] url | company | title' pipeline rows; check scan_aggregate.pipeline_row()")
-  grep -qE 'SECTION_LEVEL = 2' scan.mjs 2>/dev/null \
-    || DRIFT_WARNS+=("scan.mjs pipeline section depth changed; '## Scan <date>' blocks may change meaning")
+  [ "$(pipeline_sections_probe)" = "$PIPELINE_SECTIONS_EXPECTED" ] \
+    || DRIFT_WARNS+=("pipeline section semantics changed (probe: $(pipeline_sections_probe)); '## Scan <date>' blocks may change meaning")
   if grep -qiE "\[\s*'scan" lib/pipeline-sections.mjs 2>/dev/null; then
     DRIFT_WARNS+=("lib/pipeline-sections.mjs now names a 'Scan' section; '## Scan <date>' blocks may be read as Pending/Processed")
   fi
