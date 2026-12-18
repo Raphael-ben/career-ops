@@ -51,14 +51,25 @@ Other steps and non-Workday forms are typed by hand. Never click Submit for the 
 When the candidate confirms submission:
 
 1. Find the tracker row and rule out a duplicate (read-only, advisory, always exits 0):
+   Company, title and URL are posting text: never type them into a command line. Write `{"company": "…", "title": "…", "url": "…"}` to a JSON file with your file tool, then run (replace `{json-file}` with its path):
    ```bash
-   node precheck-duplicate.mjs --company "<Company>" --title "<Role>" --url "<job URL>"
+   node --input-type=module -e '
+   import { readFileSync } from "node:fs";
+   import { spawnSync } from "node:child_process";
+   const p = JSON.parse(readFileSync(process.argv[1] ?? 0, "utf8"));
+   const fail = msg => { console.error("precheck-duplicate: " + msg); process.exit(1); };
+   if (p === null || typeof p !== "object" || Array.isArray(p)) fail("the JSON file must hold one object");
+   for (const k of ["company", "title"]) if (typeof p[k] !== "string" || p[k].trim() === "") fail(k + " must be a non-empty string");
+   const args = ["precheck-duplicate.mjs", "--company=" + p.company, "--title=" + p.title];
+   for (const k of ["req", "url"]) if (p[k] != null) { if (typeof p[k] !== "string" || p[k].trim() === "") fail(k + " must be a non-empty string"); args.push("--" + k + "=" + p[k]); }
+   process.exit(spawnSync(process.execPath, args, { stdio: "inherit" }).status ?? 1);
+   ' {json-file}
    ```
    If it lists an existing row already `Applied` (or later) for the same opening, stop and show it instead of creating a second application record. Otherwise take the row's `#`. If no row exists, add one via a tracker-additions TSV + `node merge-tracker.mjs` (never hand-add rows), then use its `#`.
 2. Set the status through the canonical writer, never by hand-editing `data/applications.md`:
    ```bash
    node set-status.mjs <tracker#> Applied
    ```
-   This appends the transition to `data/status-log.tsv`, which the Stop hook (`.claude/hooks/notion-gate.mjs`) reads.
+   This appends the transition to `data/status-log.tsv`, which the Stop hook (`../.claude/hooks/notion-gate.mjs`) reads.
 3. In the same turn, create the application-tracker entry — read and follow `career-ops/modes/pro/tracker-entry.md` exactly (Notion page + both PDFs + the `data/tracker-links.tsv` line when `tracker.type` is `notion`). "Applied" and the tracker entry are one action: do not stop to offer it.
 4. Suggest: `/jobhunter contact` for LinkedIn outreach

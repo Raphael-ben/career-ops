@@ -150,6 +150,7 @@ export function buildApplyData({ tex, bank, classification, pdfNames, today, now
 
 if (isMainModule(import.meta.url)) {
   try {
+    if (process.argv.includes('--help') || process.argv.includes('-h')) { console.log('Usage: node apply-data.mjs <output-folder> [profile_bank.json]'); process.exit(0); }
     const folder = process.argv[2];
     if (!folder) throw new Error('Usage: node apply-data.mjs <output-folder> [profile_bank.json]');
     const bankPath = process.argv[3] ?? `${process.env.HOME}/Claude-code/job-hunter-data/config/profile_bank.json`;

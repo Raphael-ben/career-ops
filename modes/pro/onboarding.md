@@ -46,7 +46,7 @@ Do not fix anything the friend declines. Note declined items for the Phase 7 pla
 
 ## Phase 2 — Identity, CV, profile bank
 
-1. **CV.** Ask the friend to paste their CV (text, PDF path, or LinkedIn export). Draft `cv.md` in the shape AGENTS.md "Step 1: CV" requires (`## Experience`, `### Company — Location`, bold title line, dates line, a `Skills` heading). Show the draft; corrections go in now.
+1. **CV.** Ask the friend to paste their CV (text, PDF path, or LinkedIn export). Draft `cv.md` in the shape modes/_onboarding.md "Step 1: CV" requires (`## Experience`, `### Company — Location`, bold title line, dates line, a `Skills` heading). Show the draft; corrections go in now.
 2. **Contact + identity:** full name, email, phone, LinkedIn, city, country (onboard-write requires `location.country`), timezone, years of experience (compute from CV dates, then confirm; never guess).
 3. **Profile bank.** Build `{DATA_DIR}/config/profile_bank.json` in conversation: read `config/profile_bank.schema.json` (required: `candidate`, `education`, `experience`, `rules`) and use `config/profile_bank.example.json` as the shape only (its person is fictional; copy no facts). For each experience entry ask: context line, 3–6 achievement bullets with numbers the friend confirms, skills it surfaces. Ask per entry: always include, or only for certain role types (→ `include_only_if: [tags]`). Ask for `rules.never_mention` (anything they never want on a CV) and `rules.tense` (current role present tense, past roles past tense). Copy `humanize.*` (all seven lists) and `verify.tolerances` verbatim from the example. `candidate.file_slug` = `Firstname_Lastname`.
 4. **Machine paths.** `DATA_DIR` default `~/jobhunter-data` (expanded to an absolute path; ask if they want another). `PYTHON` = absolute path of `../.venv/bin/python3`.
@@ -137,7 +137,7 @@ Answer sheet: `language.output: <code>` and `language.warned: true` (always set 
 
 Ask which tracker: `tracker.type` ∈ `notion` | `markdown` | `appflowy` | `dashboard`.
 
-- **notion** — needs the Notion connector enabled in claude.ai and a JOB OP-style applications database. Ask for the database URL. `applications_db_id` = the 32-hex id in the URL path (strip dashes and `?v=`). Get `data_source_id` with one `notion-fetch` of that database (the `collection://` id). Test with one `notion-search` scoped to it; it must return without error. Tell them: marking a role Applied then requires a Notion entry (the Applied gate, `.claude/hooks/notion-gate.mjs`, blocks the session end otherwise). Answer sheet: `tracker.notion.applications_db_id`, `tracker.notion.data_source_id`.
+- **notion** — needs the Notion connector enabled in claude.ai and a JOB OP-style applications database. Ask for the database URL. `applications_db_id` = the 32-hex id in the URL path (strip dashes and `?v=`). Get `data_source_id` with one `notion-fetch` of that database (the `collection://` id). Test with one `notion-search` scoped to it; it must return without error. Tell them: marking a role Applied then requires a Notion entry (the Applied gate, `../.claude/hooks/notion-gate.mjs`, blocks the session end otherwise). Answer sheet: `tracker.notion.applications_db_id`, `tracker.notion.data_source_id`.
 - **markdown** — `data/applications.md` is the tracker. Print:
   ```
   1. Install Obsidian (obsidian.md) → "Open folder as vault" → choose career-ops/data
@@ -173,7 +173,7 @@ On yes, in this order:
    PYTHON: <absolute path to ../.venv/bin/python3>
    ```
    Then personalize the rest of `_profile.md` and `_brief.md` from the answer sheet (archetypes = acceptable functions, North Star = Phase 4 rank 1–3), so doctor's `unpersonalized` is empty.
-8. Create `data/applications.md` with the tracker header from AGENTS.md "Step 4" if missing.
+8. Create `data/applications.md` with the tracker header from modes/_onboarding.md "Step 4" if missing.
 
 ## Phase 8 — Verification
 

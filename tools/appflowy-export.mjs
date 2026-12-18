@@ -2,10 +2,12 @@
 // appflowy-export.mjs — regenerate an AppFlowy-importable CSV (JOB OP columns) from data/applications.md.
 // Usage: node tools/appflowy-export.mjs [--selftest]   (no deps; run from anywhere)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { join, dirname, relative } from 'node:path';
+import { join, dirname, relative, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { isMainModule } from '../lib/is-main-module.mjs';
+import { listTree } from '../lib/walk-tree.mjs';
 import { resolveColumns, parseTrackerRow, isSeparatorRow } from '../tracker-parse.mjs';
 
 export const HEADER = ['Name', 'Position', 'Status', 'Application date', 'first answer date', 'First ITW', 'Rejection date',
@@ -19,15 +21,12 @@ const STATUS = { evaluated: 'To apply', applied: 'Applied', responded: 'In progr
 const csv = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 function newest(dir, re) {
+  if (!existsSync(dir)) return undefined;
   let best = null;
-  const walk = (d) => {
-    for (const e of readdirSync(d, { withFileTypes: true })) {
-      const p = join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (re.test(e.name) && (!best || statSync(p).mtimeMs > best.t)) best = { p, t: statSync(p).mtimeMs };
-    }
-  };
-  if (existsSync(dir)) walk(dir);
+  for (const p of listTree(dir).filter((f) => re.test(basename(f)))) {
+    const t = statSync(p).mtimeMs;
+    if (!best || t > best.t) best = { p, t };
+  }
   return best?.p;
 }
 
@@ -76,7 +75,11 @@ function selftest() {
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
+  if (process.argv.includes('--help') || process.argv.includes('-h')) {
+    console.log('Usage: node tools/appflowy-export.mjs [--selftest]  (writes an AppFlowy CSV from data/applications.md)');
+    process.exit(0);
+  }
   if (process.argv.includes('--selftest')) selftest();
   else {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..');

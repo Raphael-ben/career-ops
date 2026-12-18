@@ -189,7 +189,7 @@ After the page exists and the PDFs are attached, append one line to `data/tracke
 printf '%s\t%s\t%s\t%s\n' "<tracker#>" "<Company>" "<page_url>" "$(date +%F)" >> data/tracker-links.tsv
 ```
 
-`<tracker#>` is the `applications.md` row number (the `#` passed to `set-status.mjs`), not a report number. `<page_url>` is the page URL from Step 4; the Stop hook (`.claude/hooks/notion-gate.mjs`) accepts `https://www.notion.so/…` and `https://app.notion.com/…` forms. Without this line the hook blocks the end of the turn for every row set to Applied this session.
+`<tracker#>` is the `applications.md` row number (the `#` passed to `set-status.mjs`), not a report number. `<page_url>` is the page URL from Step 4; the Stop hook (`../.claude/hooks/notion-gate.mjs`) accepts `https://www.notion.so/…` and `https://app.notion.com/…` forms. Without this line the hook blocks the end of the turn for every row set to Applied this session.
 
 ---
 

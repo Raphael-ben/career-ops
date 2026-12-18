@@ -9,10 +9,11 @@
 // Usage: node strip-watermarks.mjs <file.tex>... | --selftest     exit 0 ok, 1 a file could not be cleaned.
 // Env: JOBHUNTER_WATERMARKS_DIR (default ~/.local/share/jobhunter/watermarks-remover, shared with tools/update.sh).
 import { spawnSync } from 'node:child_process';
-import { accessSync, chmodSync, constants, copyFileSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, chmodSync, constants, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renameSyncWithRetry } from './lib/rename-retry.mjs';
 
 const HERE = fileURLToPath(import.meta.url);
 const DIR = process.env.JOBHUNTER_WATERMARKS_DIR || join(homedir(), '.local', 'share', 'jobhunter', 'watermarks-remover');
@@ -46,7 +47,7 @@ function replace(tex, after) {
     writeFileSync(tmp, after, { flag: 'wx' });
     chmodSync(tmp, Number(st.mode) & 0o7777);
     if (spawnSync('touch', ['-r', tex, tmp]).status !== 0) throw new Error('touch -r failed');
-    renameSync(tmp, tex);
+    renameSyncWithRetry(tmp, tex);
   } catch (e) {
     rmSync(tmp, { force: true });
     console.error(`${tex}: could not replace (${e.code || e.message}); left unchanged`);

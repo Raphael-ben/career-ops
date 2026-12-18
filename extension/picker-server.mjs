@@ -11,7 +11,8 @@ import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isMainModule } from '../lib/is-main-module.mjs';
 
 export const PORT = 8765;
 const MAX_OPTIONS = 60, MAX_LEN = 200, MAX_BODY = 64 * 1024, TIMEOUT_MS = 30000;
@@ -119,7 +120,11 @@ export function createServer({ origin, pick = createPicker(), log = (line) => co
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
+  if (process.argv.includes('--help') || process.argv.includes('-h')) {
+    console.log('Usage: node extension/picker-server.mjs  (env: PICKER_EXTENSION_ID)');
+    process.exit(0);
+  }
   const id = process.env.PICKER_EXTENSION_ID || extensionIdFor(dirname(fileURLToPath(import.meta.url)));
   createServer({ origin: `chrome-extension://${id}` }).listen(PORT, '127.0.0.1', () => {
     console.log(`picker ready on 127.0.0.1:${PORT} (extension ${id})`);
