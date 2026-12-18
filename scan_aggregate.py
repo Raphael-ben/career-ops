@@ -24,7 +24,7 @@ WHAT IT DOES:
   4. Recency gate: when date_posted is known and older than
      profile.yml scan.max_age_days (default 45) -> drop. Unknown date -> keep,
      except undated linkedin.com/jobs/view rows whose job id implies an age
-     over scan.linkedin_max_age_days (default max_age_days) -> drop.
+     over scan.linkedin_max_age_days (default max(max_age_days, 90)) -> drop.
   5. Dedup by URL against data/scan-history.tsv, then append survivors to
      scan-history.tsv and pipeline.md.
 
@@ -1465,7 +1465,8 @@ def main():
 
     raw = len(jobs)
     fresh = [j for j in jobs if fresh_enough(j.get("date_posted"), max_age, today)]
-    li_cap = int((profile.get("scan") or {}).get("linkedin_max_age_days", max_age))
+    # reposts keep an old id with a fresh date (2 of 44 live-checked rows at est. 50-52 d were live): default margin 2x
+    li_cap = int((profile.get("scan") or {}).get("linkedin_max_age_days", max(max_age, 90)))
     li_anchor = linkedin_anchor(jobs)
     n_fresh = len(fresh)
     fresh = [j for j in fresh if (j.get("date_posted") or "").strip()[:10]
